@@ -1,0 +1,22 @@
+[project]
+name = "ranas-kitchen-backend"
+requires-python = ">=3.12"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["."]
+ignore = [
+    # Django Meta classes and migrations idiomatically use mutable class-level
+    # defaults; not a real problem here.
+    "RUF012",
+    # Migration files are machine-generated.
+    "I001",
+]
+
+[tool.ruff.isort]
+known-first-party = ["ranas_kitchen", "restaurant", "menu"]
+
+[tool.mypy]
+ignore_missing_imports = true
+exclude = ["migrations"]
