@@ -20,5 +20,18 @@ Done:
 
 Not verified locally: `docker compose up` (Docker not installed on this machine; config written and reviewed)
 
-### Step 1.2: Customer menu experience and cart - NEXT
+### Step 1.2: Customer menu experience and cart - DONE
+
+Done:
+- Zustand cart store (`src/store/cart.ts`): lines store menuItemId + quantity only (never trusted prices); sessionStorage persist with safe in-memory fallback for private/disabled storage
+- Category tabs, search, Jain-friendly and spice (≤1) filters
+- Item bottom sheet (description, quantity −/+, optional note, sold-out disabled)
+- Persistent cart bar (count + total computed from API prices) + cart drawer (line edits, remove, clear, line totals)
+- MenuItemCard tappable with keyboard (Enter/Space) and aria labels
+- "No matching items" empty state; sold-out items not addable
+- Cart unit tests (4) in vitest; all frontend checks green (lint, tsc, test, build; JS gzip 61.97 kB)
+
+Deferred to Phase 2 gate per master prompt: Playwright keyboard/screen-reader pass, 360px check, Lighthouse (Playwright "once Phase 2 exists").
+
+4 commits pending for Step 1.2 code.
 ### Step 1.3: 3D hero, motion, image pipeline - NOT STARTED
