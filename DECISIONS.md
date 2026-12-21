@@ -22,3 +22,9 @@
 - UI surfaces: item bottom sheet for add/qty/note; persistent floating cart bar; slide-out cart drawer. Drawer total computed from API-fetched prices, not cart-stored values.
 - Keyboard/screen-reader: cards are tabbable buttons (Enter/Space), aria-labels on all cart controls, focus-visible outlines, sold-out items disabled and announced.
 - Playwright/Lighthouse verification deferred to Phase 2 gate per master prompt.
+
+## Docker (infrastructure)
+
+- Docker Desktop installed at `C:\Users\surya\AppData\Local\Programs\DockerDesktop\`; the `resources\bin` directory (containing `docker.exe`, `docker-compose.exe`, `docker-credential-desktop.exe`) must be on `%PATH%` for `docker compose` to authenticate and pull images. Without it, builds fail with `docker-credential-desktop: executable file not found`.
+- `.env` created from `.env.example` (not committed) with `DJANGO_DEBUG=true`, `ALLOWED_HOSTS=localhost,127.0.0.1`, default `DATABASE_URL`, `SITE_NAME`.
+- `docker compose up --build` verified end-to-end: 4 containers healthy, migrations applied, 62 items seeded, API and frontend reachable.

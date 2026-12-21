@@ -16,9 +16,9 @@ Done:
 - Frontend checks: eslint, tsc, vite build all green (menu JS gzip 58.54 kB)
 - Lint: ruff + mypy (backend) green; eslint + tsc (frontend) green
 - Tooling scanned & installed: SkillSpector reports saved; Ponytail plugin active; Unslop skill registered
-- 4 commits on branch phase-1/step-1-foundation
+- 5 commits on branch phase-1/step-1-foundation
 
-Not verified locally: `docker compose up` (Docker not installed on this machine; config written and reviewed)
+`docker compose up --build` VERIFIED: all 4 containers healthy (postgres, redis, backend, frontend); migrations applied; 62 items seeded; API returns correct data at http://localhost:8000/api/v1/menu/; frontend at http://localhost:5173.
 
 ### Step 1.2: Customer menu experience and cart - DONE
 
