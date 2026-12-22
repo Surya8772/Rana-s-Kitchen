@@ -34,4 +34,22 @@ Done:
 Deferred to Phase 2 gate per master prompt: Playwright keyboard/screen-reader pass, 360px check, Lighthouse (Playwright "once Phase 2 exists").
 
 4 commits pending for Step 1.2 code.
-### Step 1.3: 3D hero, motion, image pipeline - NOT STARTED
+### Step 1.3: 3D hero, motion, image pipeline - DONE
+
+Done:
+- Hero3D: lazy-loaded react-three-fiber hero (separate chunk, 226.38 kB gzip), static CSS fallback (HeroStatic), prefers-reduced-motion and low-end device detection (≤4 cores / ≤4 GB RAM)
+- Hero3DInner: slowly rotating plated dish (plate + food mound), OrbitControls autoRotate
+- CardTilt: CSS 3D transform tilt on hover/touch, respects prefers-reduced-motion
+- FoodImage: srcset (400w/800w), lazy loading, decoding=async, typographic placeholder when image_is_placeholder=True
+- MenuItemCard: now uses FoodImage + CardTilt
+- PopularDishes: strip of 4 available items with CardTilt + FoodImage
+- OfferBanner: dark banner slot (static content, wired to real banners in Step 4.4)
+- Menu page: Hero3D + OfferBanner + PopularDishes at top, framer-motion page transition, shared-element item sheet (AnimatePresence), cart pulse animation on add
+- docs/image-briefs.md: 62 consistent prompts (top-down, cream ceramic plate, warm off-white, soft top-left light, no text/logos/people)
+- /frontend/public/food/ directory ready for <slug>.webp images
+- All checks green: eslint, tsc, vitest 4/4, vite build (main bundle 101.95 kB gzip < 250 KB budget)
+- No emojis in repo
+
+Not verified locally: Playwright keyboard/screen-reader pass, 360px check, Lighthouse (deferred to Phase 2 gate)
+
+6 commits pending for Step 1.3 code + progress update.
