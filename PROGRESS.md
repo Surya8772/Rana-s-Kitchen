@@ -70,5 +70,6 @@ Done:
 - Tests: 11 table tests (token entropy/uniqueness, session expiry, cross-table isolation, token rotation) — all pass
 - Full backend suite: 17/17 pass; ruff + mypy clean
 - docker compose up --build VERIFIED (Step 1.3)
+- `/health` endpoint added — returns `{"status":"ok"}` with 200; resolves the `/health` 404s seen in runserver logs
 
 ### Step 2.2: Order placement - NOT STARTED
