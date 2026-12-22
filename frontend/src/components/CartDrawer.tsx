@@ -1,5 +1,8 @@
+import { useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import type { MenuItem } from "../types/menu";
-import { formatPrice } from "../api";
+import { api, formatPrice, queryClient } from "../api";
+import { newIdempotencyKey } from "../lib/idempotency";
 import { useCartStore } from "../store/cart";
 
 type CartDrawerProps = {
@@ -24,6 +27,32 @@ export function CartDrawer({
     (sum, line) => sum + (itemsById[line.menuItemId]?.price_paise || 0) * line.quantity,
     0
   );
+
+  const navigate = useNavigate();
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const pendingKey = useRef<string | null>(null);
+
+  async function placeOrder() {
+    if (submitting || lines.length === 0) return;
+    setSubmitting(true);
+    setError(null);
+    // Reuse the key on retry so a lost response cannot create a second order.
+    const key = pendingKey.current ?? newIdempotencyKey();
+    pendingKey.current = key;
+    try {
+      await api.placeOrder(lines, key);
+      pendingKey.current = null;
+      await queryClient.invalidateQueries({ queryKey: ["orders"] });
+      clear();
+      onClose();
+      navigate("/orders");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to place the order.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   if (!open) return null;
 
@@ -107,9 +136,20 @@ export function CartDrawer({
               <span>Total</span>
               <span className="tabular-nums">{formatPrice(subtotal)}</span>
             </div>
-            <button type="button" className="btn accent" style={{ width: "100%", height: 48 }}>
-              Continue to order
+            <button
+              type="button"
+              className="btn accent"
+              style={{ width: "100%", height: 48 }}
+              onClick={placeOrder}
+              disabled={submitting}
+            >
+              {submitting ? "Placing order" : "Place order"}
             </button>
+            {error && (
+              <p role="alert" style={{ color: "#B5542F", fontSize: 14, marginTop: 10 }}>
+                {error}
+              </p>
+            )}
             <button type="button" className="btn" style={{ width: "100%", marginTop: 8 }} onClick={clear}>
               Clear cart
             </button>

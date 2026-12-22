@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "restaurant",
     "menu",
     "tables",
+    "orders",
 ]
 
 MIDDLEWARE = [

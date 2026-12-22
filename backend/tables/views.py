@@ -8,9 +8,7 @@ from rest_framework.throttling import AnonRateThrottle
 
 from .models import Table, TableSession
 from .serializers import TableSessionSerializer
-
-
-SESSION_COOKIE_NAME = "ranas_table_session"
+from .sessions import SESSION_COOKIE_NAME, get_open_session, get_session
 
 
 class SessionCreateThrottle(AnonRateThrottle):
@@ -97,29 +95,11 @@ class SessionCurrentView(APIView):
     """Get the current session from the cookie."""
 
     def get(self, request):
-        session_id = request.COOKIES.get(SESSION_COOKIE_NAME)
-        if not session_id:
+        session = get_open_session(request)
+        if session is None:
             return Response(
-                {"error": "No active session."},
+                {"error": "No open table session. Scan the table QR code again."},
                 status=status.HTTP_404_NOT_FOUND,
-            )
-
-        try:
-            session = TableSession.objects.select_related("table").get(
-                id=session_id
-            )
-        except TableSession.DoesNotExist:
-            return Response(
-                {"error": "Session not found."},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        if session.status != TableSession.STATUS_OPEN or session.is_expired():
-            if session.status == TableSession.STATUS_OPEN:
-                session.close(reason="idle expiry")
-            return Response(
-                {"error": "Session expired or closed."},
-                status=status.HTTP_410_GONE,
             )
 
         session.touch()
@@ -131,18 +111,10 @@ class SessionCloseView(APIView):
     """Close a session (staff action)."""
 
     def post(self, request):
-        session_id = request.COOKIES.get(SESSION_COOKIE_NAME)
-        if not session_id:
+        session = get_session(request)
+        if session is None:
             return Response(
                 {"error": "No active session."},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        try:
-            session = TableSession.objects.get(id=session_id)
-        except TableSession.DoesNotExist:
-            return Response(
-                {"error": "Session not found."},
                 status=status.HTTP_404_NOT_FOUND,
             )
 

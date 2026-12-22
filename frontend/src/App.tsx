@@ -8,6 +8,7 @@ import {
 import { useEffect, useState } from "react";
 import { queryClient } from "./api";
 import { MenuPage } from "./pages/Menu";
+import { OrdersPage } from "./pages/Orders";
 import { TableEntry } from "./pages/TableEntry";
 import { TableBadge } from "./components/TableBadge";
 import { useTableStore } from "./store/table";
@@ -50,6 +51,16 @@ export default function App() {
             element={
               tableNumber ? (
                 <MenuPage />
+              ) : (
+                <Navigate to="/" replace />
+              )
+            }
+          />
+          <Route
+            path="/orders"
+            element={
+              tableNumber ? (
+                <OrdersPage />
               ) : (
                 <Navigate to="/" replace />
               )
