@@ -28,3 +28,13 @@
 - Docker Desktop installed at `C:\Users\surya\AppData\Local\Programs\DockerDesktop\`; the `resources\bin` directory (containing `docker.exe`, `docker-compose.exe`, `docker-credential-desktop.exe`) must be on `%PATH%` for `docker compose` to authenticate and pull images. Without it, builds fail with `docker-credential-desktop: executable file not found`.
 - `.env` created from `.env.example` (not committed) with `DJANGO_DEBUG=true`, `ALLOWED_HOSTS=localhost,127.0.0.1`, default `DATABASE_URL`, `SITE_NAME`.
 - `docker compose up --build` verified end-to-end: 4 containers healthy, migrations applied, 62 items seeded, API and frontend reachable.
+
+## Step 2.1
+
+- Token: `secrets.token_urlsafe(32)` — high-entropy, non-sequential, unique. Stored as `qr_token` on `Table`. Rotatable via admin action. Old tokens invalidate immediately on rotation.
+- Session: `TableSession` per table, shared by all phones at that table. Stored in `ranas_table_session` cookie (HttpOnly, Secure in production, SameSite=Lax). Idle timeout default 4 hours (configurable per session via `idle_timeout_minutes`).
+- Session creation rate-limited to 30/minute (DRF `AnonRateThrottle` subclass).
+- Cookie `secure=False` in DEBUG (dev over HTTP), `secure=True` in production (HTTPS).
+- Cross-origin: frontend and backend run on different ports in dev (Vite proxy). Cookie works through the proxy since browser sees same origin (`localhost:5173`). In production, frontend and backend must be on the same domain or CORS with credentials must be configured.
+- QR sheets: `qrcode[pil]` for QR image + `reportlab` for A6 PDF. One PDF per table, saved to `qr_sheets/` (gitignored).
+- Two phones at the same table share one session: `SessionCreateView` finds an existing open session for the table or creates a new one.

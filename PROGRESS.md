@@ -53,3 +53,22 @@ Done:
 Not verified locally: Playwright keyboard/screen-reader pass, 360px check, Lighthouse (deferred to Phase 2 gate)
 
 6 commits pending for Step 1.3 code + progress update.
+
+### Step 2.1: Tables, QR codes, table sessions - DONE
+
+Done:
+- Backend: `tables` app with `Table` (number 1-8, label, qr_token, active) and `TableSession` (status open/closed, optional 4-digit PIN, idle timeout default 4 hours)
+- 8 tables seeded via `manage.py seed_tables` (idempotent)
+- Token: `secrets.token_urlsafe(32)`, unique, non-sequential, rotatable by owner
+- QR URL: `https://<domain>/t/<token>` (domain from `SITE_DOMAIN` env)
+- API: `GET /api/v1/tables/validate/<token>/`, `POST /api/v1/sessions/`, `GET /api/v1/sessions/me/`, `POST /api/v1/sessions/close/`
+- Session cookie: `ranas_table_session`, HttpOnly, Secure (prod), SameSite=Lax
+- Rate limiting on session creation (30/minute)
+- Invalid/rotated tokens return friendly "ask staff for help" error
+- `manage.py generate_qr_sheets` prints A6 table-tent PDF per table (restaurant name, table number, "Scan to order", QR code)
+- Frontend: react-router routes (`/t/:token` → TableEntry, `/menu` → Menu), TableBadge shows "Table N" persistently, session store (Zustand)
+- Tests: 11 table tests (token entropy/uniqueness, session expiry, cross-table isolation, token rotation) — all pass
+- Full backend suite: 17/17 pass; ruff + mypy clean
+- docker compose up --build VERIFIED (Step 1.3)
+
+### Step 2.2: Order placement - NOT STARTED
