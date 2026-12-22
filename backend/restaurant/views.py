@@ -15,6 +15,24 @@ class HealthView(APIView):
         return Response({"status": "ok"})
 
 
+class ApiIndexView(APIView):
+    """Root page so http://localhost:8000/ shows the backend is alive."""
+
+    authentication_classes: list = []
+    permission_classes: list = []
+
+    def get(self, request):
+        return Response(
+            {
+                "name": "RANA's Kitchen API",
+                "health": "/health/",
+                "menu": "/api/v1/menu/",
+                "restaurant": "/api/v1/restaurant/",
+                "tables": "/api/v1/tables/validate/<token>/",
+            }
+        )
+
+
 class RestaurantSettingsView(APIView):
     """Public read-only restaurant settings. Empty slots render empty until filled."""
 

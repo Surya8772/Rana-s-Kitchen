@@ -1,4 +1,5 @@
 from django.core.management.base import BaseCommand
+
 from tables.models import Table
 
 
@@ -8,12 +9,14 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         created = 0
         for number in range(1, 9):
-            _table, was_created = Table.objects.get_or_create(
+            table, was_created = Table.objects.get_or_create(
                 number=number,
                 defaults={"label": f"Table {number}", "active": True},
             )
             if was_created:
                 created += 1
+            # Dev shortcut: open this URL instead of scanning a printed QR code.
+            self.stdout.write(f"Table {number}: http://localhost:5173/t/{table.qr_token}")
         self.stdout.write(
             self.style.SUCCESS(f"Tables ensured (8 total, {created} newly created).")
         )
