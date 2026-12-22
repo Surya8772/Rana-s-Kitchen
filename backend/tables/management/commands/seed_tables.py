@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.management.base import BaseCommand
 
 from tables.models import Table
@@ -16,7 +17,7 @@ class Command(BaseCommand):
             if was_created:
                 created += 1
             # Dev shortcut: open this URL instead of scanning a printed QR code.
-            self.stdout.write(f"Table {number}: http://localhost:5173/t/{table.qr_token}")
+            self.stdout.write(f"Table {number}: {settings.SITE_URL}/t/{table.qr_token}")
         self.stdout.write(
             self.style.SUCCESS(f"Tables ensured (8 total, {created} newly created).")
         )

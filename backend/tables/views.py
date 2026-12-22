@@ -1,5 +1,6 @@
 import os
 
+from django.conf import settings
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -10,10 +11,6 @@ from .serializers import TableSessionSerializer
 
 
 SESSION_COOKIE_NAME = "ranas_table_session"
-
-
-def get_site_domain():
-    return os.getenv("SITE_DOMAIN", "localhost")
 
 
 class SessionCreateThrottle(AnonRateThrottle):
@@ -40,7 +37,7 @@ class ValidateTableView(APIView):
                 "valid": True,
                 "table_number": table.number,
                 "table_label": table.label,
-                "qr_url": f"https://{get_site_domain()}/t/{token}",
+                "qr_url": f"{settings.SITE_URL}/t/{token}",
             }
         )
 

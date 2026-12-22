@@ -26,7 +26,6 @@ class Command(BaseCommand):
         output_dir = options["output"]
         os.makedirs(output_dir, exist_ok=True)
 
-        domain = os.getenv("SITE_DOMAIN", "localhost")
         restaurant_name = getattr(settings, "SITE_NAME", "RANA's Kitchen")
 
         tables = Table.objects.filter(active=True).order_by("number")
@@ -36,7 +35,8 @@ class Command(BaseCommand):
 
         created = 0
         for table in tables:
-            qr_url = f"https://{domain}/t/{table.qr_token}"
+            qr_url = f"{settings.SITE_URL}/t/{table.qr_token}"
+            self.stdout.write(f"Table {table.number}: {qr_url}")
             pdf_path = os.path.join(output_dir, f"table_{table.number}_qr.pdf")
 
             c = canvas.Canvas(pdf_path, pagesize=A6)

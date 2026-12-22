@@ -71,5 +71,8 @@ Done:
 - Full backend suite: 17/17 pass; ruff + mypy clean
 - docker compose up --build VERIFIED (Step 1.3)
 - `/health` endpoint added — returns `{"status":"ok"}` with 200; resolves the `/health` 404s seen in runserver logs
+- Root `/` returns a JSON index of endpoints instead of 404
+- QR codes now encode `SITE_URL` (env), not a hardcoded `https://localhost` — set it to the LAN IP so phone cameras can open the menu; `generate_qr_sheets` prints the encoded URL per table
+- Frontend session survives refresh (rehydrated from cookie via `/api/v1/sessions/me/`); Vite dev server listens on all interfaces with `changeOrigin` for phone testing
 
 ### Step 2.2: Order placement - NOT STARTED

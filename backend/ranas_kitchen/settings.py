@@ -95,3 +95,5 @@ REST_FRAMEWORK = {
 }
 
 SITE_NAME = os.getenv("SITE_NAME", "RANA's Kitchen")
+# Public origin customers reach (frontend). Set to the LAN IP in dev so phone QRs work.
+SITE_URL = os.getenv("SITE_URL", "http://localhost:5173").rstrip("/")

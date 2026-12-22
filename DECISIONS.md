@@ -36,5 +36,6 @@
 - Session creation rate-limited to 30/minute (DRF `AnonRateThrottle` subclass).
 - Cookie `secure=False` in DEBUG (dev over HTTP), `secure=True` in production (HTTPS).
 - Cross-origin: frontend and backend run on different ports in dev (Vite proxy). Cookie works through the proxy since browser sees same origin (`localhost:5173`). In production, frontend and backend must be on the same domain or CORS with credentials must be configured.
+- QR target comes from `SITE_URL` (a full origin, e.g. `http://192.168.1.114:5173` in dev, `https://domain` in production). It replaces the earlier `SITE_DOMAIN` guess, which produced `https://localhost/...` QR codes no phone could open. Dev requires the Vite server on all interfaces (`host: true`) and `changeOrigin: true` so Django accepts the proxied Host header.
 - QR sheets: `qrcode[pil]` for QR image + `reportlab` for A6 PDF. One PDF per table, saved to `qr_sheets/` (gitignored).
 - Two phones at the same table share one session: `SessionCreateView` finds an existing open session for the table or creates a new one.
