@@ -5,6 +5,16 @@ from .models import RestaurantSettings
 from .serializers import RestaurantSettingsSerializer
 
 
+class HealthView(APIView):
+    """Liveness/readiness probe. Returns 200 when the backend is up."""
+
+    authentication_classes: list = []
+    permission_classes: list = []
+
+    def get(self, request):
+        return Response({"status": "ok"})
+
+
 class RestaurantSettingsView(APIView):
     """Public read-only restaurant settings. Empty slots render empty until filled."""
 
