@@ -25,6 +25,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "restaurant",
     "menu",
+    "tables",
 ]
 
 MIDDLEWARE = [
@@ -85,6 +86,12 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 50,
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": "100/minute",
+    },
 }
 
 SITE_NAME = os.getenv("SITE_NAME", "RANA's Kitchen")
