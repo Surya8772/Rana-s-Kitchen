@@ -1,0 +1,90 @@
+import type { MenuItem } from "../types/menu";
+
+type FoodImageProps = {
+  item: MenuItem;
+  className?: string;
+  width?: number;
+  height?: number;
+};
+
+/**
+ * Renders a food image with srcset and lazy loading.
+ * Until a real image exists at /public/food/<slug>.webp, shows a deliberate
+ * typographic placeholder (never a broken image).
+ * image_is_placeholder stays True until the owner uploads a real photo (Step 4.3).
+ */
+export function FoodImage({
+  item,
+  className = "",
+  width = 800,
+  height = 800,
+}: FoodImageProps) {
+  const slug = item.slug;
+  const src = `/food/${slug}.webp`;
+  const srcSet = [
+    `/food/${slug}.webp 400w`,
+    `/food/${slug}.webp 800w`,
+  ].join(", ");
+
+  return (
+    <figure
+      style={{
+        margin: 0,
+        position: "relative",
+        width,
+        height,
+        borderRadius: 12,
+        overflow: "hidden",
+        backgroundColor: "#F5EBD6",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+      className={className}
+    >
+      {!item.image_is_placeholder ? (
+        <img
+          src={src}
+          srcSet={srcSet}
+          sizes="(max-width: 600px) 100vw, 800px"
+          alt={item.name}
+          loading="lazy"
+          decoding="async"
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            display: "block",
+            opacity: item.image_is_placeholder ? 0 : 1,
+          }}
+        />
+      ) : (
+        <div
+          style={{
+            width: "100%",
+            height: "100%",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            color: "#6B5B4A",
+          }}
+        >
+          <span
+            style={{
+              fontFamily: "Georgia, Cambria, serif",
+              fontSize: 20,
+              fontWeight: 500,
+              letterSpacing: "0.05em",
+            }}
+          >
+            {item.name.slice(0, 1)}
+          </span>
+          <span style={{ fontSize: 11, marginTop: 4, textTransform: "uppercase", letterSpacing: "0.1em" }}>
+            {item.name}
+          </span>
+        </div>
+      )}
+    </figure>
+  );
+}

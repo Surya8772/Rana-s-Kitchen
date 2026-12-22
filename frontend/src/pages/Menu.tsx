@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { AnimatePresence, motion } from "framer-motion";
 import type { MenuCategory, MenuItem } from "../types/menu";
 import { api } from "../api";
 import { Footer } from "../components/Footer";
@@ -10,7 +10,22 @@ import { MenuSearch } from "../components/MenuSearch";
 import { ItemSheet } from "../components/ItemSheet";
 import { CartDrawer } from "../components/CartDrawer";
 import { CartBar } from "../components/CartBar";
+import { Hero3D } from "../components/Hero3D";
+import { PopularDishes } from "../components/PopularDishes";
+import { OfferBanner } from "../components/OfferBanner";
+import { useQuery } from "@tanstack/react-query";
 import { useCartStore } from "../store/cart";
+
+const sheetVariants = {
+  hidden: { opacity: 0, y: 40 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.2 } },
+  exit: { opacity: 0, y: 40, transition: { duration: 0.15 } },
+};
+
+const pageVariants = {
+  hidden: { opacity: 0 },
+  visible: { opacity: 1, transition: { duration: 0.2 } },
+};
 
 export function MenuPage() {
   const {
@@ -87,13 +102,12 @@ export function MenuPage() {
     itemsById[item.id] = item;
   });
 
+  const featured = allItems.find((i) => i.name === "Paneer Butter Masala") || allItems[0];
+
   const filtered = allItems.filter((item) => {
-    const matchSearch = item.name
-      .toLowerCase()
-      .includes(search.toLowerCase());
+    const matchSearch = item.name.toLowerCase().includes(search.toLowerCase());
     const matchJain = !showJain || item.is_jain_friendly;
-    const matchSpice =
-      spiceMax == null || item.spice_level <= spiceMax;
+    const matchSpice = spiceMax == null || item.spice_level <= spiceMax;
     return matchSearch && matchJain && matchSpice;
   });
 
@@ -103,69 +117,118 @@ export function MenuPage() {
   );
 
   return (
-    <div className="app-shell">
-      <Header />
-      <main className="main">
-        <div className="container">
-          <h1 className="section-title" style={{ marginBottom: 12 }}>
-            Menu
-          </h1>
-          <MenuSearch value={search} onChange={setSearch} />
-          <div style={{ display: "flex", gap: 10, marginBottom: 18, flexWrap: "wrap" }}>
-            <button
-              type="button"
-              className={`filter-chip ${showJain ? "active" : ""}`}
-              onClick={() => setShowJain(!showJain)}
-              aria-pressed={showJain}
-            >
-              Jain-friendly
-            </button>
-            <button
-              type="button"
-              className={`filter-chip ${spiceMax != null ? "active" : ""}`}
-              onClick={() => setSpiceMax(spiceMax == null ? 0 : null)}
-              aria-pressed={spiceMax != null}
-            >
-              Mild only (≤1)
-            </button>
+    <div className="app-shell" style={{ animationPlayState: "running" }}>
+      <motion.div
+        initial="hidden"
+        animate="visible"
+        variants={pageVariants}
+      >
+        <Header />
+        <main className="main">
+          <div className="container">
+            <Hero3D featured={featured} />
+            <OfferBanner />
+            <PopularDishes items={allItems} onItemTap={setOpenItem} />
+            <h1 className="section-title" style={{ marginBottom: 12 }}>
+              Menu
+            </h1>
+            <MenuSearch value={search} onChange={setSearch} />
+            <div style={{ display: "flex", gap: 10, marginBottom: 18, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className={`filter-chip ${showJain ? "active" : ""}`}
+                onClick={() => setShowJain(!showJain)}
+                aria-pressed={showJain}
+              >
+                Jain-friendly
+              </button>
+              <button
+                type="button"
+                className={`filter-chip ${spiceMax != null ? "active" : ""}`}
+                onClick={() => setSpiceMax(spiceMax == null ? 0 : null)}
+                aria-pressed={spiceMax != null}
+              >
+                Mild only (≤1)
+              </button>
+            </div>
+            <CategoryTabs
+              categories={categories}
+              activeSlug={activeCategory}
+              onSelect={setActiveCategory}
+            />
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16 }}>
+              {filtered
+                .filter(
+                  (item) =>
+                    activeCategory == null ||
+                    categories.some(
+                      (c: MenuCategory) =>
+                        c.slug === activeCategory &&
+                        c.items.some((i: MenuItem) => i.id === item.id)
+                    )
+                )
+                .map((item) => (
+                  <MenuItemCard
+                    key={item.id}
+                    item={item}
+                    onTap={() => setOpenItem(item)}
+                  />
+                ))}
+              {filtered.length === 0 && (
+                <div className="state" style={{ gridColumn: "1 / -1" }}>
+                  <div className="state-title">No matching items</div>
+                </div>
+              )}
+            </div>
           </div>
-          <CategoryTabs
-            categories={categories}
-            activeSlug={activeCategory}
-            onSelect={setActiveCategory}
-          />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16 }}>
-            {filtered
-              .filter(
-                (item) =>
-                  activeCategory == null ||
-                  categories.some(
-                    (c: MenuCategory) =>
-                      c.slug === activeCategory &&
-                      c.items.some((i: MenuItem) => i.id === item.id)
-                  )
-              )
-              .map((item) => (
-                <MenuItemCard
-                  key={item.id}
-                  item={item}
-                  onTap={() => setOpenItem(item)}
-                />
-              ))}
-            {filtered.length === 0 && (
-              <div className="state" style={{ gridColumn: "1 / -1" }}>
-                <div className="state-title">No matching items</div>
-              </div>
-            )}
-          </div>
-        </div>
-      </main>
-      <Footer />
-      <CartBar totalPaise={subtotal} onOpen={() => setCartOpen(true)} />
-      <CartDrawer open={cartOpen} itemsById={itemsById} onClose={() => setCartOpen(false)} />
-      {openItem && (
-        <ItemSheet item={openItem} onClose={() => setOpenItem(null)} />
-      )}
+        </main>
+        <Footer />
+        <CartBar totalPaise={subtotal} onOpen={() => setCartOpen(true)} />
+        <CartDrawer
+          open={cartOpen}
+          itemsById={itemsById}
+          onClose={() => setCartOpen(false)}
+        />
+        <AnimatePresence>
+          {openItem && (
+            <motion.div
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              variants={sheetVariants}
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setOpenItem(null);
+              }}
+              style={{
+                position: "fixed",
+                inset: 0,
+                zIndex: 40,
+                backgroundColor: "rgba(42, 31, 23, 0.35)",
+                display: "flex",
+                alignItems: "flex-end",
+                justifyContent: "center",
+                paddingBottom: 40,
+              }}
+            >
+              <motion.div
+                initial={{ opacity: 0, y: 40 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 40 }}
+                transition={{ duration: 0.2 }}
+                style={{
+                  backgroundColor: "#FFFFFF",
+                  borderRadius: "16px 16px 0 0",
+                  width: "100%",
+                  maxHeight: "80vh",
+                  overflowY: "auto",
+                }}
+              >
+                <ItemSheet item={openItem} onClose={() => setOpenItem(null)} />
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.div>
     </div>
   );
 }

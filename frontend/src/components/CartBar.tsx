@@ -4,14 +4,15 @@ import { useCartStore } from "../store/cart";
 type CartBarProps = {
   totalPaise: number;
   onOpen: () => void;
+  style?: React.CSSProperties;
 };
 
-export function CartBar({ totalPaise, onOpen }: CartBarProps) {
+export function CartBar({ totalPaise, onOpen, style }: CartBarProps) {
   const { totalQuantity } = useCartStore();
   const count = totalQuantity();
 
   return (
-    <div className="cart-bar">
+    <div className="cart-bar" style={style}>
       <button
         type="button"
         className="cart-bar-button"
