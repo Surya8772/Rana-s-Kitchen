@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTableStore } from "../store/table";
-import { TableBadge } from "../components/TableBadge";
 
 /**
  * Table entry page: customer lands here after scanning the QR.
@@ -80,7 +79,6 @@ export function TableEntry() {
 
   return (
     <div style={{ padding: 24, textAlign: "center" }}>
-      <TableBadge />
       <h1 style={{ fontFamily: "Georgia, Cambria, serif", fontSize: 24, color: "#2A1F17" }}>
         {validating ? "Setting up your table…" : error ? "Table setup" : "Welcome"}
       </h1>

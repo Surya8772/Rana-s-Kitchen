@@ -5,18 +5,39 @@ import {
   Route,
   Navigate,
 } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { queryClient } from "./api";
 import { MenuPage } from "./pages/Menu";
 import { TableEntry } from "./pages/TableEntry";
 import { TableBadge } from "./components/TableBadge";
 import { useTableStore } from "./store/table";
-import { useEffect } from "react";
 
 export default function App() {
   const tableNumber = useTableStore((state) => state.tableNumber);
+  const [restoring, setRestoring] = useState(true);
 
-  // Redirect root to menu if a table session exists, otherwise show a prompt
-  useEffect(() => {}, []);
+  // The session cookie survives a refresh, so rehydrate the table context from it.
+  useEffect(() => {
+    if (useTableStore.getState().tableNumber !== null) {
+      setRestoring(false);
+      return;
+    }
+    fetch("/api/v1/sessions/me/")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) {
+          useTableStore
+            .getState()
+            .setTable(data.table_number, "", "", String(data.id));
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => setRestoring(false));
+  }, []);
+
+  if (restoring) {
+    return <p style={{ padding: 24, color: "#6B5B4A" }}>Loading</p>;
+  }
 
   return (
     <QueryClientProvider client={queryClient}>
