@@ -1,0 +1,178 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kitchen — RANA's Kitchen</title>
+<link rel="icon" type="image/svg+xml" href="{% static 'brand/logo.svg' %}">
+<link rel="stylesheet" href="{% static 'brand/admin.css' %}">
+<style>
+  body { background: #faf3e8; color: #2a1f17; font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 20px; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+  header a { color: #2a1f17; text-decoration: none; font-weight: 600; font-size: 18px; }
+  header img { width: 30px; height: 30px; border-radius: 6px; }
+  .rk-badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+  .rk-placed { background: #e7d9c0; color: #2a1f17; }
+  .rk-preparing { background: #d9822b; color: #fff; }
+  .rk-ready { background: #2f5233; color: #fff; }
+  .rk-served { background: #6b5b4a; color: #fff; }
+  .rk-cancelled { background: #b5542f; color: #fff; }
+  .order-card { background: #fffdf8; border: 1px solid #e7d9c0; border-radius: 12px; padding: 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .order-info { flex: 1; min-width: 0; }
+  .order-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .order-number { font-family: Georgia, Cambria, serif; font-size: 20px; font-weight: 600; color: #2a1f17; }
+  .order-time { font-size: 13px; color: #6b5b4a; }
+  .order-items { font-size: 14px; color: #2a1f17; margin: 6px 0 0; line-height: 1.5; }
+  .order-items b { color: #2f5233; }
+  .order-total { font-size: 16px; font-weight: 600; color: #b5542f; }
+  .actions { display: flex; gap: 8px; flex-shrink: 0; }
+  button.status-btn { border: none; border-radius: 8px; padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer; color: #fff; }
+  button.status-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-placed { background: #2f5233; }        /* placed → preparing */
+  .btn-preparing { background: #d9822b; }     /* preparing → ready */
+  .btn-ready { background: #2a1f17; }         /* ready → served */
+  .btn-cancel { background: #b5542f; }        /* cancel */
+  button.status-btn:hover { filter: brightness(1.1); }
+  .stream-status { margin-top: 16px; padding: 8px 12px; border-radius: 8px; font-size: 12px; background: #e7d9c0; color: #2a1f17; display: inline-block; }
+  .stream-status.live { background: #2f5233; color: #fff; }
+  .stream-status.dead { background: #b5542f; color: #fff; }
+  .empty { text-align: center; color: #6b5b4a; padding: 40px; }
+  .group { margin-bottom: 20px; }
+  .group h3 { font-family: Georgia, Cambria, serif; font-size: 16px; color: #2a1f17; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+  @media (max-width: 640px) { body { padding: 10px; } .order-card { flex-direction: column; } .actions { align-self: flex-end; } }
+</style>
+</head>
+<body>
+<header>
+  <a href="/"><img src="{% static 'brand/logo.svg' %}" alt="" /> RANA's Kitchen</a>
+  <span style="margin-left:auto; font-size:13px; color:#6b5b4a;">Kitchen board</span>
+  {% if user.is_authenticated %}
+    <a href="{% url 'admin:logout' %}" style="font-size:13px; color:#b5542f;">Sign out</a>
+  {% else %}
+    <a href="{% url 'admin:login' %}?next=/kitchen/" style="font-size:13px; color:#d9822b;">Staff sign in</a>
+  {% endif %}
+</header>
+
+{% if not user.is_authenticated or not user.is_staff %}
+  <div class="empty">
+    <h2 style="font-family:Georgia,Cambria,serif;">Staff sign in required</h2>
+    <p>Please <a href="{% url 'admin:login' %}?next=/kitchen/" style="color:#d9822b;">sign in as staff</a> to open the kitchen board.</p>
+  </div>
+{% else %}
+  <div id="stream-status" class="stream-status dead">Connecting to live updates…</div>
+
+  <div id="orders-container">
+    {% for order in orders %}
+    <div class="order-card" id="order-{{ order.id }}" data-order-id="{{ order.id }}" data-status="{{ order.status }}">
+      <div class="order-info">
+        <div class="order-head">
+          <span class="order-number">Order #{{ order.id }}</span>
+          <span class="order-time">{{ order.created_at|date:"H:i" }}</span>
+          <span class="rk-badge rk-{{ order.status }}">{{ order.status|title }}</span>
+        </div>
+        <div class="order-items">
+          {% for item in order.items.all %}
+            <b>{{ item.quantity }}x {{ item.name }}</b>
+            {% if not forloop.last %}, {% endif %}
+          {% endfor %}
+        </div>
+        <div class="order-total">₹{{ order.total_paise|floatformat:0 }}</div>
+        <div style="margin-top:8px; font-size:12px; color:#6b5b4a;">Table {{ order.table_session.table.number }}</div>
+      </div>
+      <div class="actions">
+        {% if order.status == "placed" %}
+          <button class="status-btn btn-placed" onclick="setStatus({{ order.id }}, 'preparing')">Start preparing</button>
+        {% elif order.status == "preparing" %}
+          <button class="status-btn btn-preparing" onclick="setStatus({{ order.id }}, 'ready')">Mark ready</button>
+        {% elif order.status == "ready" %}
+          <button class="status-btn btn-ready" onclick="setStatus({{ order.id }}, 'served')">Mark served</button>
+        {% endif %}
+        <button class="status-btn btn-cancel" onclick="setStatus({{ order.id }}, 'cancelled')">Cancel</button>
+      </div>
+    </div>
+    {% empty %}
+    <div class="empty">
+      <h2 style="font-family:Georgia,Cambria,serif;">No orders yet</h2>
+      <p>Orders placed at tables will appear here.</p>
+    </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<script>
+(function () {
+  var statusEl = document.getElementById('stream-status');
+  var container = document.getElementById('orders-container');
+
+  function render(orders) {
+    if (!container) return;
+    var byStatus = {};
+    orders.forEach(function (o) { byStatus[o.status] = (byStatus[o.status] || []).concat(o); });
+    var statusOrder = ['placed', 'preparing', 'ready', 'served', 'cancelled'];
+    var html = '';
+    statusOrder.forEach(function (s) {
+      var items = byStatus[s] || [];
+      if (!items.length) return;
+      html += '<div class="group"><h3>' + s.charAt(0).toUpperCase() + s.slice(1) + ' (' + items.length + ')</h3>';
+      items.forEach(function (o) {
+        html += '<div class="order-card" id="order-' + o.id + '" data-order-id="' + o.id + '" data-status="' + o.status + '">';
+        html += '<div class="order-info"><div class="order-head">';
+        html += '<span class="order-number">Order #' + o.id + '</span>';
+        html += '<span class="order-time">' + new Date(o.created_at).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) + '</span>';
+        html += '<span class="rk-badge rk-' + o.status + '">' + o.status.charAt(0).toUpperCase() + o.status.slice(1) + '</span>';
+        html += '</div><div class="order-items">';
+        o.items.forEach(function (it, i) {
+          html += '<b>' + it.quantity + 'x ' + it.name + '</b>';
+          if (i < o.items.length - 1) html += ', ';
+        });
+        html += '</div><div class="order-total">₹' + o.total_paise + '</div>';
+        html += '<div style="margin-top:8px; font-size:12px; color:#6b5b4a;">Table ' + o.table_number + '</div></div>';
+        html += '<div class="actions">';
+        if (o.status === 'placed') html += '<button class="status-btn btn-placed" onclick="setStatus(' + o.id + ', \'preparing\')">Start preparing</button>';
+        else if (o.status === 'preparing') html += '<button class="status-btn btn-preparing" onclick="setStatus(' + o.id + ', \'ready\')">Mark ready</button>';
+        else if (o.status === 'ready') html += '<button class="status-btn btn-ready" onclick="setStatus(' + o.id + ', \'served\')">Mark served</button>';
+        html += '<button class="status-btn btn-cancel" onclick="setStatus(' + o.id + ', \'cancelled\')">Cancel</button>';
+        html += '</div></div>';
+      });
+      html += '</div>';
+    });
+    if (!html) html = '<div class="empty"><h2 style="font-family:Georgia,Cambria,serif;">No orders yet</h2><p>Orders placed at tables will appear here.</p></div>';
+    container.innerHTML = html;
+  }
+
+  function setStatus(orderId, newStatus) {
+    fetch('/api/v1/orders/' + orderId + '/status/', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken')},
+      body: JSON.stringify({status: newStatus})
+    }).then(function (r) {
+      if (!r.ok) alert('Could not update status.');
+    }).catch(function () { alert('Network error.'); });
+  }
+
+  function getCookie(name) {
+    var v = document.cookie.match('(?:^|; )' + name.replace(/([\.$?*|{}\(\)\[\]\\\/\+^])/g, '\\$1') + '=([^;]*)');
+    return v ? decodeURIComponent(v[1]) : undefined;
+  }
+
+  var source = new EventSource('/api/v1/orders/stream/');
+  source.onopen = function () {
+    statusEl.textContent = 'Live updates connected';
+    statusEl.className = 'stream-status live';
+  };
+  source.onerror = function () {
+    statusEl.textContent = 'Live updates disconnected (refresh to reconnect)';
+    statusEl.className = 'stream-status dead';
+    source.close();
+  };
+  source.onmessage = function (ev) {
+    try {
+      var data = JSON.parse(ev.data);
+      if (data.type === 'init' || data.type === 'update') render(data.orders);
+    } catch (e) { /* ignore malformed */ }
+  };
+})();
+</script>
+</body>
+</html>

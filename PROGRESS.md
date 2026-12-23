@@ -96,4 +96,20 @@ Done:
 - Frontend: eslint, tsc, 6/6 vitest, build green (main 117.47 kB gzip, 3D chunk separate)
 - End-to-end HTTP smoke test on a temp server + temp DB: no-session order 403, validate 200, session 200, place 201 (total 30000 = 2 × 15000), same-key retry 200 same id, list count 1, detail 200, unknown item 400
 
-### Step 2.3: Not started
+### Step 2.3: Kitchen queue, order status transitions, realtime - DONE
+
+Done:
+- Backend `orders` app:
+  - `Order` status expanded: `placed` → `preparing` → `ready` → `served`, plus `cancelled`
+  - `updated_at` on Order for change detection
+- API:
+  - `POST /api/v1/orders/<id>/status/` — staff-only status transitions, validates against allowed choices, 403 for non-staff, 400 for invalid status
+  - `GET /api/v1/orders/stream/` — Server-Sent Events endpoint, pushes full order list on any change (long-polls `updated_at` every 3s); staff-only, 403 otherwise
+  - `GET /kitchen/` — server-rendered kitchen dashboard (Django TemplateView), staff-only, shows orders grouped by status with transition buttons, SSE live updates, brand-styled (logo, paper/ink/turmeric/leaf palette)
+- Access control: kitchen dashboard, status transitions, and SSE stream all require `is_staff`; customers and anonymous users get 403
+- Frontend:
+  - `/orders` "Your orders" page now connects to the SSE stream; shows live connection status indicator; auto-refreshes orders when kitchen changes status
+- Tests: 13 new tests (staff/customer/anonymous access control, status transitions, invalid status, kitchen access, stream content type) — 44/44 backend tests pass
+- ruff + mypy clean (46 files); frontend eslint, tsc, vitest, build all green
+
+### Step 2.4: Not started

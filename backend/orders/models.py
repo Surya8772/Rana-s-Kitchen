@@ -8,7 +8,17 @@ class Order(models.Model):
     """A customer order placed from one table session."""
 
     STATUS_PLACED = "placed"
-    STATUS_CHOICES = [(STATUS_PLACED, "Placed")]
+    STATUS_PREPARING = "preparing"
+    STATUS_READY = "ready"
+    STATUS_SERVED = "served"
+    STATUS_CANCELLED = "cancelled"
+    STATUS_CHOICES = [
+        (STATUS_PLACED, "Placed"),
+        (STATUS_PREPARING, "Preparing"),
+        (STATUS_READY, "Ready to serve"),
+        (STATUS_SERVED, "Served"),
+        (STATUS_CANCELLED, "Cancelled"),
+    ]
 
     table_session = models.ForeignKey(
         TableSession, on_delete=models.CASCADE, related_name="orders"
@@ -20,6 +30,7 @@ class Order(models.Model):
     idempotency_key = models.CharField(max_length=64)
     total_paise = models.PositiveIntegerField()
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["-created_at"]

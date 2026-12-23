@@ -3,6 +3,7 @@ from django.contrib import admin
 from django.urls import path, include
 
 from restaurant.views import ApiIndexView, HealthView
+from orders import views as orders_views
 
 admin.site.site_header = "RANA's Kitchen Admin"
 admin.site.site_title = "RANA's Kitchen Admin"
@@ -12,6 +13,7 @@ urlpatterns = [
     path("", ApiIndexView.as_view(), name="api-index"),
     path("admin/", admin.site.urls),
     path("health/", HealthView.as_view(), name="health"),
+    path("kitchen/", orders_views.kitchen_dashboard, name="kitchen-dashboard"),
     path("api/v1/", include("restaurant.urls")),
     path("api/v1/", include("menu.urls")),
     path("api/v1/", include("tables.urls")),

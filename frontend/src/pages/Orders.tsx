@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api, formatPrice } from "../api";
 import { Footer } from "../components/Footer";
@@ -19,11 +20,49 @@ function statusLabel(status: string): string {
 }
 
 export function OrdersPage() {
+  const queryClient = useQueryClient();
   const tableNumber = useTableStore((state) => state.tableNumber);
+  const [streamStatus, setStreamStatus] = useState<"connecting" | "live" | "dead">("connecting");
+  const esRef = useRef<EventSource | null>(null);
+
   const { data: orders, isLoading, error } = useQuery<Order[], Error>({
     queryKey: ["orders"],
     queryFn: api.getOrders,
   });
+
+  // Server-sent events: kitchen status changes push here, so refresh orders live.
+  useEffect(() => {
+    if (typeof EventSource === "undefined") {
+      setStreamStatus("dead");
+      return;
+    }
+    const es = new EventSource("/api/v1/orders/stream/");
+    esRef.current = es;
+
+    es.onopen = () => setStreamStatus("live");
+    es.onerror = () => {
+      setStreamStatus("dead");
+      es.close();
+    };
+    es.onmessage = (ev) => {
+      try {
+        const data = JSON.parse(ev.data);
+        if (data.type === "init" || data.type === "update") {
+          queryClient.invalidateQueries({ queryKey: ["orders"] });
+        }
+      } catch {
+        // ignore malformed events
+      }
+    };
+
+    return () => es.close();
+  }, [queryClient]);
+
+  useEffect(() => {
+    return () => {
+      if (esRef.current) esRef.current.close();
+    };
+  }, []);
 
   return (
     <div className="app-shell">
@@ -36,6 +75,39 @@ export function OrdersPage() {
           <p style={{ color: "#6B5B4A", margin: "0 0 20px" }}>
             {tableNumber ? `Table ${tableNumber}` : ""}
           </p>
+
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              marginBottom: 16,
+              fontSize: 12,
+            }}
+          >
+            <span
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: "50%",
+                backgroundColor:
+                  streamStatus === "live"
+                    ? "#2F5233"
+                    : streamStatus === "dead"
+                    ? "#B5542F"
+                    : "#D9822B",
+              }}
+            />
+            <span
+              style={{ color: "#6B5B4A" }}
+            >
+              {streamStatus === "live"
+                ? "Live updates connected"
+                : streamStatus === "dead"
+                ? "Live updates disconnected"
+                : "Connecting…"}
+            </span>
+          </div>
 
           {isLoading && (
             <div className="state">
@@ -82,7 +154,8 @@ export function OrdersPage() {
                     Order #{order.id}
                   </div>
                   <div style={{ fontSize: 13, color: "#6B5B4A" }}>
-                    {timeFormat.format(new Date(order.created_at))} · {statusLabel(order.status)}
+                    {timeFormat.format(new Date(order.created_at))} ·
+                    {statusLabel(order.status)}
                   </div>
                 </div>
                 <div className="tabular-nums" style={{ fontWeight: 600, color: "#2A1F17" }}>
@@ -102,9 +175,7 @@ export function OrdersPage() {
                       padding: "4px 0",
                     }}
                   >
-                    <span>
-                      {line.quantity} x {line.name}
-                    </span>
+                    <span>{line.quantity} x {line.name}</span>
                     <span className="tabular-nums">{formatPrice(line.line_total_paise)}</span>
                   </li>
                 ))}

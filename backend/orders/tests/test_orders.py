@@ -1,5 +1,6 @@
 from django.core.cache import cache
-from django.test import TestCase
+from django.contrib.auth import get_user_model
+from django.test import TestCase, RequestFactory
 from rest_framework.test import APIClient
 
 from menu.models import Category, MenuItem
@@ -7,6 +8,8 @@ from tables.models import Table, TableSession
 from tables.sessions import SESSION_COOKIE_NAME
 
 from ..models import Order
+
+User = get_user_model()
 
 
 class OrderTestBase(TestCase):
@@ -200,3 +203,147 @@ class OrderAccessTests(OrderTestBase):
         own = self.client.get(f"/api/v1/orders/{created.data['id']}/")
         self.assertEqual(own.status_code, 200)
         self.assertEqual(own.data["id"], created.data["id"])
+
+
+class OrderStatusTransitionTests(OrderTestBase):
+    def setUp(self):
+        super().setUp()
+        self.staff = User.objects.create_user(
+            "kitchen", "kitchen@example.com", "pass12345", is_staff=True
+        )
+        self.staff_client = APIClient()
+        self.staff_client.force_login(self.staff)
+        self.order = Order.objects.create(
+            table_session=self.session,
+            idempotency_key="status-test-key",
+            total_paise=24000,
+        )
+
+    def test_staff_can_transition_status(self):
+        response = self.staff_client.post(
+            f"/api/v1/orders/{self.order.id}/status/",
+            {"status": "preparing"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["status"], "preparing")
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, "preparing")
+
+    def test_staff_can_mark_ready_then_served(self):
+        self.staff_client.post(
+            f"/api/v1/orders/{self.order.id}/status/",
+            {"status": "preparing"},
+            format="json",
+        )
+        self.staff_client.post(
+            f"/api/v1/orders/{self.order.id}/status/",
+            {"status": "ready"},
+            format="json",
+        )
+        response = self.staff_client.post(
+            f"/api/v1/orders/{self.order.id}/status/",
+            {"status": "served"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["status"], "served")
+
+    def test_customer_cannot_transition_status(self):
+        response = self.client.post(
+            f"/api/v1/orders/{self.order.id}/status/",
+            {"status": "preparing"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_anonymous_cannot_transition_status(self):
+        anonymous = APIClient()
+        response = anonymous.post(
+            f"/api/v1/orders/{self.order.id}/status/",
+            {"status": "preparing"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_invalid_status_rejected(self):
+        response = self.staff_client.post(
+            f"/api/v1/orders/{self.order.id}/status/",
+            {"status": "cooking"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, "placed")
+
+    def test_nonexistent_order_404(self):
+        response = self.staff_client.post(
+            "/api/v1/orders/999999/status/",
+            {"status": "preparing"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 404)
+
+
+class KitchenDashboardTests(OrderTestBase):
+    def setUp(self):
+        super().setUp()
+        self.staff = User.objects.create_user(
+            "kitchen", "kitchen@example.com", "pass12345", is_staff=True
+        )
+        self.staff_client = APIClient()
+        self.staff_client.force_login(self.staff)
+        Order.objects.create(
+            table_session=self.session,
+            idempotency_key="dashboard-key",
+            total_paise=24000,
+        )
+
+    def test_staff_can_access_kitchen(self):
+        response = self.staff_client.get("/kitchen/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Order #1")
+
+    def test_customer_cannot_access_kitchen(self):
+        response = self.client.get("/kitchen/")
+        self.assertEqual(response.status_code, 403)
+
+    def test_anonymous_cannot_access_kitchen(self):
+        anonymous = APIClient()
+        response = anonymous.get("/kitchen/")
+        self.assertEqual(response.status_code, 403)
+
+
+class OrderStreamTests(OrderTestBase):
+    def setUp(self):
+        super().setUp()
+        self.staff = User.objects.create_user(
+            "kitchen", "kitchen@example.com", "pass12345", is_staff=True
+        )
+        self.customer = User.objects.create_user(
+            "cust", "cust@example.com", "pass12345"
+        )
+        self.factory = RequestFactory()
+        from orders.views import order_stream
+        self.order_stream = order_stream
+        from django.contrib.auth.models import AnonymousUser
+        self.anonymous = AnonymousUser()
+
+    def test_stream_returns_event_stream(self):
+        request = self.factory.get("/api/v1/orders/stream/")
+        request.user = self.staff
+        response = self.order_stream(request)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "text/event-stream")
+
+    def test_customer_cannot_access_stream(self):
+        request = self.factory.get("/api/v1/orders/stream/")
+        request.user = self.customer
+        response = self.order_stream(request)
+        self.assertEqual(response.status_code, 403)
+
+    def test_anonymous_cannot_access_stream(self):
+        request = self.factory.get("/api/v1/orders/stream/")
+        request.user = self.anonymous
+        response = self.order_stream(request)
+        self.assertEqual(response.status_code, 403)

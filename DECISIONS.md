@@ -52,3 +52,12 @@
 - Totals are the sum of server-priced line totals. No GST or other charges are applied yet; `gst_rate_percent` exists in settings but billing is a later step.
 - Frontend idempotency key uses `crypto.randomUUID` with a time+random fallback because phone testing over LAN http is not a secure context and lacks `randomUUID`.
 - The customer orders page lives at `/orders` and is reachable only with a table session; the header shows an Orders link when one exists.
+
+## Step 2.3
+
+- Order status lifecycle: placed → preparing → eady → served, plus cancelled. Transitions are staff-only via POST /api/v1/orders/<id>/status/.
+- Server-sent events (GET /api/v1/orders/stream/) push the full order list whenever any order's updated_at changes. Shortcut: long-polls every 3s, ties up one worker per connection — fine for dev/single-kiosk; production should use Redis pub/sub or Django Channels.
+- Kitchen dashboard is a Django TemplateView at /kitchen/ (server-rendered, staff-only) rather than a React page, keeping it simple and reusing Django's staff auth. Brand-styled with the same logo and design tokens as the admin.
+- Customer /orders page connects to the SSE stream via EventSource and re-fetches orders on init/update events; shows a live connection status indicator.
+- No WebSocket/Channels dependency added; SSE is the smallest complete realtime solution for this step.
+- Kitchen and SSE endpoints return 403 for non-staff and anonymous users. Customers are scoped to their own table session via the existing anas_table_session cookie.

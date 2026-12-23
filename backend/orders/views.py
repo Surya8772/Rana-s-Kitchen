@@ -1,4 +1,8 @@
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, transaction, models
+from django.http import StreamingHttpResponse, HttpResponseForbidden
+from django.shortcuts import render, get_object_or_404
+import json
+import time
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
@@ -12,6 +16,111 @@ from .serializers import OrderSerializer
 
 MAX_LINES = 50
 MAX_QUANTITY_PER_ITEM = 20
+
+
+def staff_required(view_func):
+    """Allow only authenticated staff (kitchen/admin). Customers get 403."""
+
+    def wrapped(request, *args, **kwargs):
+        if not (request.user.is_authenticated and request.user.is_staff):
+            return HttpResponseForbidden("Staff only")
+        return view_func(request, *args, **kwargs)
+
+    return wrapped
+
+
+class OrderStatusTransitionView(APIView):
+    """Staff-only: change an order's status (placed → preparing → ready → served/cancelled)."""
+
+    def post(self, request, pk):
+        if not (request.user.is_authenticated and request.user.is_staff):
+            return Response({"error": "Staff only"}, status=status.HTTP_403_FORBIDDEN)
+        order = get_object_or_404(Order, pk=pk)
+        new_status = request.data.get("status")
+        valid = dict(Order.STATUS_CHOICES)
+        if new_status not in valid:
+            return Response(
+                {"error": f"Invalid status. Allowed: {', '.join(valid)}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        order.status = new_status
+        order.save(update_fields=["status", "updated_at"])
+        return Response(
+            {
+                "id": order.id,
+                "status": order.status,
+                "updated_at": order.updated_at.isoformat(),
+            }
+        )
+
+
+def kitchen_dashboard(request):
+    """Server-rendered kitchen board. Staff only."""
+    if not (request.user.is_authenticated and request.user.is_staff):
+        return HttpResponseForbidden("Staff only")
+    orders = (
+        Order.objects.select_related("table_session__table")
+        .prefetch_related("items")
+        .order_by("-created_at")
+    )
+    return render(request, "orders/kitchen.html", {"orders": orders})
+
+
+def order_stream(request):
+    """Server-sent events: pushes full order list whenever any order changes.
+
+    Shortcut: long-polls updated_at every 3s, tying up one worker per connection.
+    Fine for dev/single-kiosk; production should use Redis pub/sub or Channels.
+    """
+    if not (request.user.is_authenticated and request.user.is_staff):
+        return HttpResponseForbidden("Staff only")
+
+    def event_stream():
+        last_max = None
+        sent_initial = False
+        while True:
+            current_max = (
+                Order.objects.aggregate(m=models.Max("updated_at"))["updated_at__max"]
+            )
+            if not sent_initial:
+                sent_initial = True
+                last_max = current_max
+                orders = _orders_payload()
+                yield f"data: {json.dumps({'type': 'init', 'orders': orders})}\n\n"
+            elif current_max and current_max != last_max:
+                last_max = current_max
+                orders = _orders_payload()
+                yield f"data: {json.dumps({'type': 'update', 'orders': orders})}\n\n"
+            time.sleep(3)
+
+    response = StreamingHttpResponse(event_stream(), content_type="text/event-stream")
+    response["Cache-Control"] = "no-cache"
+    response["X-Accel-Buffering"] = "no"
+    return response
+
+
+def _orders_payload():
+    return [
+        {
+            "id": o.id,
+            "status": o.status,
+            "table_number": o.table_session.table.number,
+            "total_paise": o.total_paise,
+            "created_at": o.created_at.isoformat(),
+            "updated_at": o.updated_at.isoformat(),
+            "items": [
+                {
+                    "name": i.name,
+                    "quantity": i.quantity,
+                    "price_paise": i.price_paise,
+                }
+                for i in o.items.all()
+            ],
+        }
+        for o in Order.objects.select_related("table_session__table")
+        .prefetch_related("items")
+        .order_by("-created_at")
+    ]
 
 
 class OrderCreateThrottle(AnonRateThrottle):
