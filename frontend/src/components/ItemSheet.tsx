@@ -12,8 +12,10 @@ export function ItemSheet({ item, onClose }: ItemSheetProps) {
   const qty = lineQuantity(item.id);
   const isOpen = qty > 0;
 
+  // The sheet is mounted only while an item is selected (see Menu); cart state
+  // switches the buttons, not the sheet's visibility.
   return (
-    <section className="item-sheet" aria-hidden={!isOpen}>
+    <section className="item-sheet" aria-hidden={false}>
       <div className="item-sheet-backdrop" onClick={onClose} />
       <div className="item-sheet-panel">
         <button
@@ -69,6 +71,7 @@ export function ItemSheet({ item, onClose }: ItemSheetProps) {
                   className="btn accent"
                   onClick={() => addItem(item.id)}
                   disabled={!item.is_available}
+                  style={{ width: "auto", padding: "0 20px", fontSize: 16 }}
                 >
                   Add
                 </button>

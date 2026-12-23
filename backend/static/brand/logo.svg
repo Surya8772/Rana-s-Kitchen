@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="RANA's Kitchen">
+  <rect width="64" height="64" rx="14" fill="#2A1F17"/>
+  <path d="M23 21c0-3 3-3 3-6M32 19c0-3 3-3 3-6M41 21c0-3 3-3 3-6" fill="none" stroke="#FAF3E8" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M42 25c6-1 10-5 11-11-6 1-10 5-11 11z" fill="#2F5233" stroke="#FAF3E8" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M12 31h40c0 11.6-9 19-20 19s-20-7.4-20-19z" fill="#D9822B"/>
+  <path d="M12 31h40" fill="none" stroke="#FAF3E8" stroke-width="2.4" stroke-linecap="round"/>
+</svg>

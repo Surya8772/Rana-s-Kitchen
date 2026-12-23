@@ -1,0 +1,240 @@
+/* RANA's Kitchen admin theme: paper, ink, turmeric, leaf, clay. */
+:root,
+html[data-theme="light"],
+html[data-theme="dark"] {
+  --primary: #d9822b !important;
+  --secondary: #2a1f17 !important;
+  --accent: #faf3e8 !important;
+  --primary-fg: #ffffff !important;
+
+  --body-fg: #2a1f17 !important;
+  --body-bg: #faf3e8 !important;
+  --body-quiet-color: #6b5b4a !important;
+  --body-loud-color: #2a1f17 !important;
+
+  --header-color: #faf3e8 !important;
+  --header-branding-color: #faf3e8 !important;
+  --header-bg: #2a1f17 !important;
+  --header-link-color: #faf3e8 !important;
+
+  --breadcrumbs-fg: #e7d9c0 !important;
+  --breadcrumbs-link-fg: #faf3e8 !important;
+  --breadcrumbs-bg: #3a2c20 !important;
+
+  --link-fg: #2f5233 !important;
+  --link-hover-color: #b5542f !important;
+  --link-selected-fg: #b5542f !important;
+
+  --hairline-color: #e7d9c0 !important;
+  --border-color: #e7d9c0 !important;
+
+  --darkened-bg: #f3e9d9 !important;
+  --selected-bg: #f3e9d9 !important;
+  --selected-row: #f3e9d9 !important;
+
+  --button-fg: #ffffff !important;
+  --button-bg: #2f5233 !important;
+  --button-hover-bg: #243f28 !important;
+  --default-button-bg: #d9822b !important;
+  --default-button-hover-bg: #bf6f1f !important;
+  --close-button-bg: #6b5b4a !important;
+  --close-button-hover-bg: #2a1f17 !important;
+  --delete-button-bg: #b5542f !important;
+  --delete-button-hover-bg: #96431f !important;
+
+  --object-tools-fg: #ffffff !important;
+  --object-tools-bg: #2f5233 !important;
+  --object-tools-hover-bg: #243f28 !important;
+
+  --message-success-bg: #e6eedf !important;
+  --message-warning-bg: #f7e5cc !important;
+  --message-error-bg: #f4dcd2 !important;
+}
+
+html,
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+h1,
+h2,
+.module caption,
+.inline-group h2,
+.rk-banner h2 {
+  font-family: Georgia, Cambria, "Times New Roman", serif;
+}
+
+/* Header branding */
+#header {
+  border-bottom: 3px solid #d9822b;
+}
+
+#site-name a {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #faf3e8;
+  font-family: Georgia, Cambria, "Times New Roman", serif;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+#site-name .rk-logo {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+/* Modules */
+.module {
+  border: 1px solid #e7d9c0;
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: #fffdf8;
+}
+
+.module caption,
+.inline-group h2 {
+  background-color: #2f5233;
+  color: #faf3e8;
+  padding: 10px 12px;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+}
+
+.module caption a,
+.inline-group h2 a {
+  color: #faf3e8;
+}
+
+.module table th {
+  background-color: #f3e9d9;
+  color: #2a1f17;
+}
+
+.module table td,
+.module table th {
+  border-bottom: 1px solid #efe4d2;
+}
+
+#content-related .module h2 {
+  background-color: #3a2c20;
+  color: #faf3e8;
+}
+
+#content-related .module {
+  padding-bottom: 8px;
+}
+
+/* Forms, buttons, links */
+input[type="text"],
+input[type="password"],
+input[type="email"],
+input[type="url"],
+input[type="number"],
+textarea,
+select,
+.vTextField {
+  border: 1px solid #d8c7ab !important;
+  border-radius: 8px !important;
+  background-color: #fffdf8 !important;
+  color: #2a1f17 !important;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: 2px solid #d9822b;
+  outline-offset: 1px;
+}
+
+.button,
+input[type="submit"],
+input[type="button"],
+.submit-row input,
+a.button {
+  border-radius: 8px !important;
+  padding: 8px 14px;
+}
+
+.submit-row {
+  background-color: #f3e9d9;
+  border: 1px solid #e7d9c0;
+  border-radius: 12px;
+}
+
+.paginator a:link,
+.paginator a:visited {
+  border-radius: 6px;
+}
+
+/* Dashboard banner */
+.rk-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background-color: #fffdf8;
+  border: 1px solid #e7d9c0;
+  border-radius: 14px;
+  padding: 18px 22px;
+  margin-bottom: 20px;
+}
+
+.rk-banner h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  color: #2a1f17;
+}
+
+.rk-banner p {
+  margin: 0;
+  color: #6b5b4a;
+  font-size: 14px;
+  max-width: 48ch;
+  line-height: 1.5;
+}
+
+.rk-banner-art {
+  width: 230px;
+  height: auto;
+  flex-shrink: 0;
+}
+
+/* Login page */
+body.login {
+  background-color: #f3e9d9;
+}
+
+body.login #container {
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgba(42, 31, 23, 0.14);
+  border: 1px solid #e7d9c0;
+}
+
+body.login #content-main {
+  max-width: 380px;
+  margin: 0 auto;
+}
+
+body.login .form-row {
+  padding: 8px 0;
+}
+
+body.login .submit-row {
+  padding: 12px;
+}
+
+@media (max-width: 1024px) {
+  .rk-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .rk-banner-art {
+    width: 180px;
+  }
+}

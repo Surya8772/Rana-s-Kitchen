@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 180" role="img" aria-label="Thali, bowl and QR table card illustrations">
+  <!-- Thali -->
+  <circle cx="92" cy="92" r="64" fill="#FAF3E8" stroke="#E7D9C0" stroke-width="3"/>
+  <circle cx="92" cy="92" r="50" fill="none" stroke="#E7D9C0" stroke-width="2"/>
+  <circle cx="74" cy="76" r="16" fill="#D9822B"/>
+  <circle cx="110" cy="76" r="16" fill="#B5542F"/>
+  <circle cx="92" cy="110" r="16" fill="#2F5233"/>
+  <circle cx="74" cy="108" r="7" fill="#E7D9C0"/>
+  <circle cx="110" cy="108" r="7" fill="#E7D9C0"/>
+
+  <!-- Bowl with steam -->
+  <path d="M212 52c0-6 5-6 5-12M236 48c0-6 5-6 5-12M260 52c0-6 5-6 5-12" fill="none" stroke="#B5542F" stroke-width="4" stroke-linecap="round"/>
+  <path d="M182 96h112c0 29-23 47-56 47s-56-18-56-47z" fill="#D9822B"/>
+  <path d="M182 96h112" fill="none" stroke="#FAF3E8" stroke-width="4" stroke-linecap="round"/>
+  <path d="M214 122c10 8 22 12 34 12" fill="none" stroke="#FAF3E8" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+
+  <!-- Leaf sprig -->
+  <path d="M330 136c0-30 16-52 44-64" fill="none" stroke="#2F5233" stroke-width="3" stroke-linecap="round"/>
+  <path d="M342 106c-12-2-18-10-18-22 12 2 18 10 18 22z" fill="#2F5233"/>
+  <path d="M352 88c2-12 10-19 22-20-2 12-10 19-22 20z" fill="#2F5233"/>
+  <path d="M336 126c-10-3-15-10-15-21 10 3 15 10 15 21z" fill="#2F5233" opacity="0.7"/>
+
+  <!-- QR table card -->
+  <rect x="428" y="34" width="104" height="104" rx="14" fill="#FAF3E8" stroke="#E7D9C0" stroke-width="3"/>
+  <rect x="444" y="50" width="22" height="22" rx="3" fill="none" stroke="#2A1F17" stroke-width="4"/>
+  <rect x="451" y="57" width="8" height="8" rx="1" fill="#2A1F17"/>
+  <rect x="494" y="50" width="22" height="22" rx="3" fill="none" stroke="#2A1F17" stroke-width="4"/>
+  <rect x="501" y="57" width="8" height="8" rx="1" fill="#2A1F17"/>
+  <rect x="444" y="100" width="22" height="22" rx="3" fill="none" stroke="#2A1F17" stroke-width="4"/>
+  <rect x="451" y="107" width="8" height="8" rx="1" fill="#D9822B"/>
+  <rect x="478" y="52" width="8" height="8" rx="1" fill="#2F5233"/>
+  <rect x="478" y="68" width="8" height="8" rx="1" fill="#2A1F17"/>
+  <rect x="478" y="86" width="8" height="8" rx="1" fill="#B5542F"/>
+  <rect x="494" y="84" width="8" height="8" rx="1" fill="#2A1F17"/>
+  <rect x="510" y="84" width="8" height="8" rx="1" fill="#2F5233"/>
+  <rect x="494" y="100" width="8" height="8" rx="1" fill="#D9822B"/>
+  <rect x="510" y="102" width="8" height="8" rx="1" fill="#2A1F17"/>
+  <rect x="474" y="116" width="8" height="8" rx="1" fill="#2A1F17"/>
+  <rect x="492" y="116" width="8" height="8" rx="1" fill="#2F5233"/>
+  <rect x="508" y="118" width="12" height="6" rx="1" fill="#2A1F17"/>
+</svg>
