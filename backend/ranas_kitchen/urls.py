@@ -4,6 +4,10 @@ from django.urls import path, include
 
 from restaurant.views import ApiIndexView, HealthView
 
+admin.site.site_header = "RANA's Kitchen Admin"
+admin.site.site_title = "RANA's Kitchen Admin"
+admin.site.index_title = "Kitchen management"
+
 urlpatterns = [
     path("", ApiIndexView.as_view(), name="api-index"),
     path("admin/", admin.site.urls),

@@ -11,6 +11,7 @@ import { MenuPage } from "./pages/Menu";
 import { OrdersPage } from "./pages/Orders";
 import { TableEntry } from "./pages/TableEntry";
 import { TableBadge } from "./components/TableBadge";
+import { Logo } from "./components/Logo";
 import { useTableStore } from "./store/table";
 
 export default function App() {
@@ -81,6 +82,9 @@ export default function App() {
 function TableEntryPrompt() {
   return (
     <div style={{ padding: 24, textAlign: "center" }}>
+      <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}>
+        <Logo size={56} />
+      </div>
       <h1 style={{ fontFamily: "Georgia, Cambria, serif", fontSize: 24, color: "#2A1F17" }}>
         RANA's Kitchen
       </h1>
