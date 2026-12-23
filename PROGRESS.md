@@ -75,4 +75,25 @@ Done:
 - QR codes now encode `SITE_URL` (env), not a hardcoded `https://localhost` — set it to the LAN IP so phone cameras can open the menu; `generate_qr_sheets` prints the encoded URL per table
 - Frontend session survives refresh (rehydrated from cookie via `/api/v1/sessions/me/`); Vite dev server listens on all interfaces with `changeOrigin` for phone testing
 
-### Step 2.2: Order placement - NOT STARTED
+### Step 2.2: Order placement - DONE
+
+Done:
+- Backend `orders` app:
+  - `Order` (table_session FK, status `placed`, `idempotency_key`, `total_paise`, created_at) with unique `(table_session, idempotency_key)` and `total_paise > 0` DB constraints
+  - `OrderItem` (menu_item FK nullable, snapshotted `name` + `price_paise`, `quantity`) with positive quantity/price DB constraints; `line_total_paise` computed
+- API (all require an open table session cookie from Step 2.1; closed/expired session → 403):
+  - `POST /api/v1/orders/` — body `{items: [{menu_item_id, quantity}]}`, header `Idempotency-Key` (required, max 64 chars). Server re-prices from DB, rejects unknown/unavailable items, merges duplicate lines, caps 20 per item and 50 lines, snapshots name/price, returns 201. Same key again → 200 with the same order (race-safe via IntegrityError fallback). Rate-limited to 10/min (POST only).
+  - `GET /api/v1/orders/` — only this session's orders, newest first, items prefetched
+  - `GET /api/v1/orders/<id>/` — 404 if the order belongs to another table session
+- Shared `tables/sessions.py` (`get_session`, `get_open_session`): safely ignores non-numeric cookie values (previously could raise 500); idle-expired sessions get closed on lookup
+- Frontend:
+  - `CartDrawer` "Place order" button → sends `{menu_item_id, quantity}` only, with an `Idempotency-Key` (crypto.randomUUID, with fallback for non-secure LAN http contexts); key reused on retry, cleared on success; clears cart, refreshes orders, navigates to `/orders`; shows server error text on failure
+  - `/orders` "Your orders" page: each order's items, quantities, line totals, order total, status, time in Asia/Kolkata; loading / error / empty states; link back to menu
+  - Header shows an "Orders" link when a table session is active
+  - API layer now typed (`MenuCategory[]`, `Order[]`, `Restaurant`) and propagates the server's `error` message
+- Tests: 15 new order tests (server pricing, client-supplied price ignored, price/name snapshot after menu price change, duplicate-line merge, idempotent retry, distinct keys, missing key, unavailable item, unknown item, bad payloads, session required, garbage cookie, closed session, per-table list isolation, cross-table detail 404) — all pass
+- Full backend suite: 32/32 pass; ruff + mypy clean (45 files)
+- Frontend: eslint, tsc, 6/6 vitest, build green (main 117.47 kB gzip, 3D chunk separate)
+- End-to-end HTTP smoke test on a temp server + temp DB: no-session order 403, validate 200, session 200, place 201 (total 30000 = 2 × 15000), same-key retry 200 same id, list count 1, detail 200, unknown item 400
+
+### Step 2.3: Not started

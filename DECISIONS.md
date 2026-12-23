@@ -39,3 +39,16 @@
 - QR target comes from `SITE_URL` (a full origin, e.g. `http://192.168.1.114:5173` in dev, `https://domain` in production). It replaces the earlier `SITE_DOMAIN` guess, which produced `https://localhost/...` QR codes no phone could open. Dev requires the Vite server on all interfaces (`host: true`) and `changeOrigin: true` so Django accepts the proxied Host header.
 - QR sheets: `qrcode[pil]` for QR image + `reportlab` for A6 PDF. One PDF per table, saved to `qr_sheets/` (gitignored).
 - Two phones at the same table share one session: `SessionCreateView` finds an existing open session for the table or creates a new one.
+
+## Step 2.2
+
+- Separate `orders` app: `Order` belongs to `TableSession`; `OrderItem` snapshots `name` and `price_paise` at order time so later menu edits never rewrite history.
+- Server re-pricing: the order endpoint accepts only `menu_item_id` + `quantity` (anything else in the payload is ignored) and reads prices and availability from the DB.
+- Duplicate lines for the same item are merged server-side (quantities summed) before validation.
+- Limits: 20 units per item, 50 lines per order, 10 order creations per minute per client (POST only; listing orders is not throttled).
+- Idempotency: client sends an `Idempotency-Key` header (max 64 chars, required). Unique `(table_session, idempotency_key)`; a repeat returns the existing order with 200. Concurrent duplicates are caught by `IntegrityError` and resolved to the stored order. Client reuses the key on retry and discards it after success.
+- Guest table sessions: orders require an open, unexpired session cookie (403 otherwise). Shared lookup in `tables/sessions.py` ignores malformed cookie values instead of raising.
+- Order status starts at `placed` only; kitchen transitions and realtime updates belong to the next step.
+- Totals are the sum of server-priced line totals. No GST or other charges are applied yet; `gst_rate_percent` exists in settings but billing is a later step.
+- Frontend idempotency key uses `crypto.randomUUID` with a time+random fallback because phone testing over LAN http is not a secure context and lacks `randomUUID`.
+- The customer orders page lives at `/orders` and is reachable only with a table session; the header shows an Orders link when one exists.
