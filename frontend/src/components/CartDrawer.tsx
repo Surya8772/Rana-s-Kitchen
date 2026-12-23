@@ -57,7 +57,7 @@ export function CartDrawer({
   if (!open) return null;
 
   return (
-    <aside className="cart-drawer" aria-modal="true" role="dialog" aria-label="Your cart">
+    <aside className="cart-drawer" aria-hidden={false} aria-modal="true" role="dialog" aria-label="Your cart">
       <div className="cart-drawer-backdrop" onClick={onClose} />
       <div className="cart-drawer-panel">
         <button
