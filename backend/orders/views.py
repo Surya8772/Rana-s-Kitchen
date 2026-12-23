@@ -1,6 +1,7 @@
 from django.db import IntegrityError, transaction, models
 from django.http import StreamingHttpResponse, HttpResponseForbidden
 from django.shortcuts import redirect, render, get_object_or_404
+from django.views.decorators.csrf import ensure_csrf_cookie
 import json
 import time
 from rest_framework import status
@@ -54,6 +55,7 @@ class OrderStatusTransitionView(APIView):
         )
 
 
+@ensure_csrf_cookie
 def kitchen_dashboard(request):
     """Server-rendered kitchen board. Staff only."""
     if not (request.user.is_authenticated and request.user.is_staff):
