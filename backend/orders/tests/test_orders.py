@@ -306,12 +306,14 @@ class KitchenDashboardTests(OrderTestBase):
 
     def test_customer_cannot_access_kitchen(self):
         response = self.client.get("/kitchen/")
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/admin/login/", response.url)
 
     def test_anonymous_cannot_access_kitchen(self):
         anonymous = APIClient()
         response = anonymous.get("/kitchen/")
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/admin/login/", response.url)
 
 
 class OrderStreamTests(OrderTestBase):
