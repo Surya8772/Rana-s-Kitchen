@@ -9,7 +9,7 @@ from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
 from menu.models import MenuItem
-from tables.sessions import get_open_session
+from tables.sessions import SESSION_COOKIE_NAME, get_open_session
 
 from .models import Order, OrderItem
 from .serializers import OrderSerializer
@@ -124,9 +124,20 @@ def _orders_payload():
 
 
 class OrderCreateThrottle(AnonRateThrottle):
-    """Rate limit order placement; reading your own orders is not limited."""
+    """Rate limit order placement per table session (not per IP).
 
-    rate = "10/minute"
+    Multiple customers on the same Wi-Fi share one IP; keying by the
+    table session cookie keeps the limit fair and per-table.
+    """
+    rate = "30/minute"
+
+    def get_cache_key(self, request, view):
+        session_id = request.COOKIES.get(SESSION_COOKIE_NAME)
+        ident = session_id if session_id else self.get_ident(request)
+        return self.cache_format % {
+            "scope": self.scope,
+            "ident": ident,
+        }
 
 
 def _error(message, http_status=status.HTTP_400_BAD_REQUEST, **extra):
