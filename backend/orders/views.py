@@ -1,7 +1,8 @@
 from django.db import IntegrityError, transaction, models
 from django.http import StreamingHttpResponse, HttpResponseForbidden
 from django.shortcuts import redirect, render, get_object_or_404
-from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.csrf import ensure_csrf_cookie, csrf_exempt
+from django.utils.decorators import method_decorator
 import json
 import time
 from rest_framework import status
@@ -30,6 +31,7 @@ def staff_required(view_func):
     return wrapped
 
 
+@method_decorator(csrf_exempt, name="dispatch")
 class OrderStatusTransitionView(APIView):
     """Staff-only: change an order's status (placed → preparing → ready → served/cancelled)."""
 
@@ -81,15 +83,14 @@ def order_stream(request):
         last_max = None
         sent_initial = False
         while True:
-            current_max = (
-                Order.objects.aggregate(m=models.Max("updated_at"))["updated_at__max"]
-            )
+            agg = Order.objects.aggregate(m=models.Max("updated_at"))
+            current_max = agg["m"]
             if not sent_initial:
                 sent_initial = True
                 last_max = current_max
                 orders = _orders_payload()
                 yield f"data: {json.dumps({'type': 'init', 'orders': orders})}\n\n"
-            elif current_max and current_max != last_max:
+            elif current_max is not None and current_max != last_max:
                 last_max = current_max
                 orders = _orders_payload()
                 yield f"data: {json.dumps({'type': 'update', 'orders': orders})}\n\n"
