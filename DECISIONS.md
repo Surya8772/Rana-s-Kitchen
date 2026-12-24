@@ -60,4 +60,57 @@
 - Kitchen dashboard is a Django TemplateView at /kitchen/ (server-rendered, staff-only) rather than a React page, keeping it simple and reusing Django's staff auth. Brand-styled with the same logo and design tokens as the admin.
 - Customer /orders page connects to the SSE stream via EventSource and re-fetches orders on init/update events; shows a live connection status indicator.
 - No WebSocket/Channels dependency added; SSE is the smallest complete realtime solution for this step.
-- Kitchen and SSE endpoints return 403 for non-staff and anonymous users. Customers are scoped to their own table session via the existing anas_table_session cookie.
+- Kitchen and SSE endpoints return 403 for non-staff and anonymous users. Customers are scoped to their own table session via the existing `ranas_table_session` cookie.
+
+## Step 2.4
+
+- Waiter calls (`WaiterCall`) are stored in `orders` alongside `OrderEvent` rather than a separate app, keeping table-session alerts and kitchen SSE in one stream. Rate-limited to 3/minute per table session.
+- Staff order cancellation requires a non-empty `reason` (saved as `cancel_reason` and logged to `OrderEvent`); customers may cancel their own order only while status is `placed`.
+- Menu sold-out toggles (`POST /api/v1/menu/items/<id>/availability/`) are reflected on the customer menu via a 15-second `refetchInterval` in TanStack Query (shortcut: avoids adding a separate menu SSE stream in Phase 2; revisit if instant push is needed).
+- Security review (End of Phase 2): removed `@csrf_exempt` from `OrderStatusTransitionView`, restricted `SessionCloseView` to `is_staff`, removed `pin` from `TableSessionSerializer`, enforced `get_open_session` on customer `order_stream`, and escaped HTML in `kitchen.html` SSE rendering.
+
+## Step 3.1
+
+- Dedicated `billing` app (`InvoiceSequence`, `BillRequest`, `Bill`, `BillLine`, `CreditNote`) rather than adding billing tables into `orders`.
+- Tax placeholder: `RestaurantSettings.gst_rate_percent` defaults to `None` (`0.00%` applied) and `gst_inclusive` defaults to `False` until confirmed with the restaurant's accountant. CGST and SGST are split evenly (`tax // 2` and `tax - cgst`) in integer paise; total is rounded half-up to the nearest ₹1 (`100` paise).
+- Invoice numbers use `RK-<YYYY-YY>-<0001>` per April–March financial year (IST), assigned via `select_for_update()` on `InvoiceSequence` inside `transaction.atomic()`. Bills are immutable once issued (`save()`/`delete()` raise `ValidationError`).
+
+## Step 3.2
+
+- GST rate set to `10.00%` total (`5.00%` CGST + `5.00%` SGST) in `RestaurantSettings` per owner confirmation.
+- Razorpay integration uses `requests` + Python stdlib `hmac`/`hashlib` rather than adding the `razorpay` SDK (Ponytail: minimal dependencies).
+- Client-side Razorpay `handler` only triggers a UI re-fetch (`Verifying payment with server...`); a `Bill` is marked `paid` exclusively via the HMAC-verified webhook or staff counter endpoint.
+- Go-live checklist for Razorpay:
+  1. Switch Razorpay Dashboard from Test Mode to Live Mode and generate live `RAZORPAY_KEY_ID` + `RAZORPAY_KEY_SECRET`.
+  2. Configure webhook URL `https://<domain>/api/v1/payments/razorpay/webhook/` for `payment.captured` and `order.paid` events, and set `RAZORPAY_WEBHOOK_SECRET` in `.env`.
+  3. Test one ₹1 live transaction and verify `Bill.status == "paid"` and `TableSession.status == "closed"`.
+
+## Step 3.3
+
+- Background jobs use **RQ (Redis Queue)** (`rq` + `redis`) per user choice, with exponential backoff retries (`[10, 60, 300]` seconds, max 3 retries) and an inline fallback when Redis/RQ is not running in local dev/tests.
+- PDF invoices are rendered server-side using `reportlab` (already in `requirements.txt`, zero new PDF dependencies).
+- E-bill fallback links use Django's `TimestampSigner` (`EBILL_LINK_EXPIRY_SECONDS=86400` default) so customers can always view/download their PDF even if WhatsApp delivery fails.
+- Payment & WhatsApp security review (End of Phase 3): webhook signatures verified with `hmac.compare_digest` (Razorpay `X-Razorpay-Signature`, Meta `X-Hub-Signature-256`); Razorpay payments re-fetched from API when keys are set; `Bill` immutability enforced in `save()`/`delete()`; opt-out (`STOP` or `/api/v1/bills/opt-out/`) strictly blocks future sends.
+
+## Step 4.1
+
+- Custom React admin dashboard lives at `/dashboard/*` (and `/staff/login`) rather than `/admin/*` so it never collides with Django's built-in `/admin/` URLs.
+- Staff roles (`owner`, `cashier`, `kitchen`) are stored in `StaffProfile` and mirrored to Django `Group`s; superusers default to `owner`.
+- Failed logins lock the account for 15 minutes after 5 consecutive failures, in addition to DRF `10/minute` IP throttling on `POST /api/v1/staff/login/`.
+
+## Step 4.2
+
+- All dashboard analytics (today's KPIs, top/bottom items, category split, peak hours in `Asia/Kolkata`, payment split, and daily/weekly/monthly trends) are computed in SQL via Django ORM aggregations rather than Python loops, backed by composite indexes on `created_at`, `status`, and `paid_at`.
+- Charts use plain, accessible inline SVGs paired with semantic HTML data tables (no heavy charting library added, honoring Ponytail and bundle budgets).
+
+## Step 4.3
+
+- Uploaded food photos are validated (<=5 MB, JPEG/PNG/WebP), EXIF-transposed, resized to max 800x800, and converted to WebP (`quality=85`) server-side using Pillow, flipping `image_is_placeholder` to `False`.
+- Categories and items use `is_archived` (soft-archive) rather than hard deletion so historical `OrderItem` and `BillLine` references stay intact.
+- `MenuAuditLog` records every `price_paise` and `is_available` change across single-item edits, bulk price adjustments, and staff sold-out toggles.
+
+## Step 4.4
+
+- Dedicated `offers` app (`Offer`, `Banner`) keeps promotional scheduling and discount rules separate from `menu` and `billing`; `generate_bill_for_session` automatically applies the highest valid active `Offer` in integer paise when no manual discount is supplied.
+- A `Banner` may optionally reference an `Offer`, but a `Banner` alone never alters bill prices.
+- End of Phase 4 permissions review: every `/api/v1/admin/*` endpoint enforces `owner` role (or `owner`/`cashier` for history) server-side via `has_staff_role`, returning `403` for unauthorized staff and anonymous users.

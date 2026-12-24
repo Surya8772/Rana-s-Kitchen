@@ -5,7 +5,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Kitchen — RANA's Kitchen</title>
-<link rel="icon" type="image/svg+xml" href="{% static 'brand/logo.svg' %}">
+<link rel="icon" type="image/png" href="{% static 'brand/logo.png' %}">
 <link rel="stylesheet" href="{% static 'brand/admin.css' %}">
 <style>
   body { background: #faf3e8; color: #2a1f17; font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 20px; }
@@ -40,12 +40,21 @@
   .empty { text-align: center; color: #6b5b4a; padding: 40px; }
   .group { margin-bottom: 20px; }
   .group h3 { font-family: Georgia, Cambria, serif; font-size: 16px; color: #2a1f17; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .order-note { margin-top: 6px; padding: 6px 10px; border-radius: 6px; background: #f5ebd6; font-size: 13px; color: #2a1f17; }
+  .order-events { margin-top: 8px; font-size: 12px; color: #6b5b4a; }
+  .alerts-bar { margin: 14px 0; display: flex; flex-direction: column; gap: 8px; }
+  .alert-card { background: #fff4e5; border: 1px solid #d9822b; border-radius: 10px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .menu-panel { margin: 16px 0; background: #fffdf8; border: 1px solid #e7d9c0; border-radius: 12px; padding: 12px 16px; }
+  .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-top: 12px; }
+  .menu-toggle { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #e7d9c0; border-radius: 8px; font-size: 13px; }
+  .btn-avail { border: none; border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer; color: #fff; background: #2f5233; }
+  .btn-avail.sold-out { background: #b5542f; }
   @media (max-width: 640px) { body { padding: 10px; } .order-card { flex-direction: column; } .actions { align-self: flex-end; } }
 </style>
 </head>
 <body>
 <header>
-  <a href="/"><img src="{% static 'brand/logo.svg' %}" alt="" /> RANA's Kitchen</a>
+  <a href="/"><img src="{% static 'brand/logo.png' %}" alt="" /> RANA's Kitchen</a>
   <span style="margin-left:auto; font-size:13px; color:#6b5b4a;">Kitchen board</span>
   {% if user.is_authenticated %}
     <a href="{% url 'admin:logout' %}" style="font-size:13px; color:#b5542f;">Sign out</a>
@@ -62,6 +71,56 @@
 {% else %}
   <div id="stream-status" class="stream-status dead">Connecting to live updates…</div>
 
+  <div id="paid-banner" class="alerts-bar"></div>
+
+  <div id="unpaid-bills-container" class="alerts-bar">
+    {% for b in unpaid_bills %}
+    <div class="alert-card" id="unpaid-bill-{{ b.id }}" style="border-color:#2a1f17; background:#fffdf8;">
+      <span><strong>Table {{ b.table_session.table.number }}</strong> — {{ b.invoice_number }} (<strong>₹{% widthratio b.total_paise 100 1 %}</strong>)</span>
+      <div class="actions">
+        <button class="status-btn btn-placed" onclick="payCounter({{ b.id }}, 'cash')">Mark Paid (Cash)</button>
+        <button class="status-btn btn-preparing" onclick="payCounter({{ b.id }}, 'upi_counter')">Mark Paid (UPI)</button>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div id="bill-requests-container" class="alerts-bar">
+    {% for br in bill_requests %}
+    <div class="alert-card" id="bill-req-{{ br.id }}" style="border-color:#2f5233; background:#f2f7f2;">
+      <span><strong>Table {{ br.table_session.table.number }}</strong> requested the bill ({{ br.created_at|date:"H:i" }})</span>
+      <div class="actions">
+        <button class="status-btn btn-placed" onclick="generateBill({{ br.table_session_id }})">Generate bill</button>
+        <button class="status-btn btn-cancel" onclick="reopenOrdering({{ br.table_session_id }})">Reopen ordering</button>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div id="alerts-container" class="alerts-bar">
+    {% for alert in alerts %}
+    <div class="alert-card" id="alert-{{ alert.id }}">
+      <span><strong>Table {{ alert.table_session.table.number }}</strong> called for a waiter ({{ alert.created_at|date:"H:i" }})</span>
+      <button class="status-btn btn-preparing" onclick="ackAlert({{ alert.id }})">Acknowledge</button>
+    </div>
+    {% endfor %}
+  </div>
+
+  <details class="menu-panel">
+    <summary style="cursor:pointer; font-weight:600;">Menu availability (Sold-out toggle)</summary>
+    <div class="menu-grid">
+      {% for m in menu_items %}
+      <div class="menu-toggle" id="menu-item-{{ m.id }}">
+        <span>{{ m.name }}</span>
+        <button
+          class="btn-avail {% if not m.is_available %}sold-out{% endif %}"
+          onclick="toggleAvailability({{ m.id }}, this)"
+        >{% if m.is_available %}Available{% else %}Sold out{% endif %}</button>
+      </div>
+      {% endfor %}
+    </div>
+  </details>
+
   <div id="orders-container">
     {% for order in orders %}
     <div class="order-card" id="order-{{ order.id }}" data-order-id="{{ order.id }}" data-status="{{ order.status }}">
@@ -73,12 +132,28 @@
         </div>
         <div class="order-items">
           {% for item in order.items.all %}
-            <b>{{ item.quantity }}x {{ item.name }}</b>
+            <b>{{ item.quantity }}x {{ item.name }}</b>{% if item.note %} <em>({{ item.note }})</em>{% endif %}
             {% if not forloop.last %}, {% endif %}
           {% endfor %}
         </div>
-        <div class="order-total">₹{{ order.total_paise|floatformat:0 }}</div>
+        {% if order.note %}
+          <div class="order-note">Note: {{ order.note }}</div>
+        {% endif %}
+        {% if order.cancel_reason %}
+          <div class="order-note" style="color:#b5542f;">Cancelled: {{ order.cancel_reason }}</div>
+        {% endif %}
+        <div class="order-total">₹{% widthratio order.total_paise 100 1 %}</div>
         <div style="margin-top:8px; font-size:12px; color:#6b5b4a;">Table {{ order.table_session.table.number }}</div>
+        {% if order.events.all %}
+        <details class="order-events">
+          <summary style="cursor:pointer;">Event log ({{ order.events.count }})</summary>
+          <ul style="margin:4px 0 0; padding-left:18px;">
+            {% for ev in order.events.all %}
+            <li>{{ ev.created_at|date:"H:i" }} — {{ ev.actor.username|default:"Customer" }}: {% if ev.from_status %}{{ ev.from_status }} → {% endif %}{{ ev.to_status }}{% if ev.note %} ({{ ev.note }}){% endif %}</li>
+            {% endfor %}
+          </ul>
+        </details>
+        {% endif %}
       </div>
       <div class="actions">
         {% if order.status == "placed" %}
@@ -88,7 +163,9 @@
         {% elif order.status == "ready" %}
           <button class="status-btn btn-ready" onclick="setStatus({{ order.id }}, 'served')">Mark served</button>
         {% endif %}
-        <button class="status-btn btn-cancel" onclick="setStatus({{ order.id }}, 'cancelled')">Cancel</button>
+        {% if order.status != "served" and order.status != "cancelled" %}
+          <button class="status-btn btn-cancel" onclick="setStatus({{ order.id }}, 'cancelled')">Cancel</button>
+        {% endif %}
       </div>
     </div>
     {% empty %}
@@ -104,6 +181,60 @@
 (function () {
   var statusEl = document.getElementById('stream-status');
   var container = document.getElementById('orders-container');
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatRupees(paise) {
+    return '₹' + Math.round((paise || 0) / 100).toLocaleString('en-IN');
+  }
+
+  var alertsContainer = document.getElementById('alerts-container');
+  var billRequestsContainer = document.getElementById('bill-requests-container');
+  var unpaidBillsContainer = document.getElementById('unpaid-bills-container');
+  var paidBanner = document.getElementById('paid-banner');
+
+  function renderUnpaidBills(bills) {
+    if (!unpaidBillsContainer || !Array.isArray(bills)) return;
+    unpaidBillsContainer.innerHTML = bills.map(function (b) {
+      return '<div class="alert-card" id="unpaid-bill-' + b.id + '" style="border-color:#2a1f17; background:#fffdf8;">' +
+        '<span><strong>Table ' + b.table_number + '</strong> — ' + escapeHtml(b.invoice_number) + ' (<strong>' + formatRupees(b.total_paise) + '</strong>)</span>' +
+        '<div class="actions">' +
+        '<button class="status-btn btn-placed" onclick="payCounter(' + b.id + ', \'cash\')">Mark Paid (Cash)</button>' +
+        '<button class="status-btn btn-preparing" onclick="payCounter(' + b.id + ', \'upi_counter\')">Mark Paid (UPI)</button>' +
+        '</div></div>';
+    }).join('');
+  }
+
+  function renderBillRequests(reqs) {
+    if (!billRequestsContainer || !Array.isArray(reqs)) return;
+    billRequestsContainer.innerHTML = reqs.map(function (r) {
+      return '<div class="alert-card" id="bill-req-' + r.id + '" style="border-color:#2f5233; background:#f2f7f2;">' +
+        '<span><strong>Table ' + r.table_number + '</strong> requested the bill (' +
+        new Date(r.created_at).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) + ')</span>' +
+        '<div class="actions">' +
+        '<button class="status-btn btn-placed" onclick="generateBill(' + r.table_session_id + ')">Generate bill</button>' +
+        '<button class="status-btn btn-cancel" onclick="reopenOrdering(' + r.table_session_id + ')">Reopen ordering</button>' +
+        '</div></div>';
+    }).join('');
+  }
+
+  function renderAlerts(alerts) {
+    if (!alertsContainer || !Array.isArray(alerts)) return;
+    alertsContainer.innerHTML = alerts.map(function (a) {
+      return '<div class="alert-card" id="alert-' + a.id + '">' +
+        '<span><strong>Table ' + a.table_number + '</strong> called for a waiter (' +
+        new Date(a.created_at).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) + ')</span>' +
+        '<button class="status-btn btn-preparing" onclick="ackAlert(' + a.id + ')">Acknowledge</button>' +
+        '</div>';
+    }).join('');
+  }
 
   function render(orders) {
     if (!container) return;
@@ -123,16 +254,32 @@
         html += '<span class="rk-badge rk-' + o.status + '">' + o.status.charAt(0).toUpperCase() + o.status.slice(1) + '</span>';
         html += '</div><div class="order-items">';
         o.items.forEach(function (it, i) {
-          html += '<b>' + it.quantity + 'x ' + it.name + '</b>';
+          html += '<b>' + it.quantity + 'x ' + escapeHtml(it.name) + '</b>';
+          if (it.note) html += ' <em>(' + escapeHtml(it.note) + ')</em>';
           if (i < o.items.length - 1) html += ', ';
         });
-        html += '</div><div class="order-total">₹' + o.total_paise + '</div>';
-        html += '<div style="margin-top:8px; font-size:12px; color:#6b5b4a;">Table ' + o.table_number + '</div></div>';
+        html += '</div>';
+        if (o.note) html += '<div class="order-note">Note: ' + escapeHtml(o.note) + '</div>';
+        if (o.cancel_reason) html += '<div class="order-note" style="color:#b5542f;">Cancelled: ' + escapeHtml(o.cancel_reason) + '</div>';
+        html += '<div class="order-total">' + formatRupees(o.total_paise) + '</div>';
+        html += '<div style="margin-top:8px; font-size:12px; color:#6b5b4a;">Table ' + o.table_number + '</div>';
+        if (o.events && o.events.length) {
+          html += '<details class="order-events"><summary style="cursor:pointer;">Event log (' + o.events.length + ')</summary><ul style="margin:4px 0 0; padding-left:18px;">';
+          o.events.forEach(function (ev) {
+            html += '<li>' + new Date(ev.created_at).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) +
+              ' — ' + escapeHtml(ev.actor) + ': ' + (ev.from_status ? escapeHtml(ev.from_status) + ' → ' : '') +
+              escapeHtml(ev.to_status) + (ev.note ? ' (' + escapeHtml(ev.note) + ')' : '') + '</li>';
+          });
+          html += '</ul></details>';
+        }
+        html += '</div>';
         html += '<div class="actions">';
         if (o.status === 'placed') html += '<button class="status-btn btn-placed" onclick="setStatus(' + o.id + ', \'preparing\')">Start preparing</button>';
         else if (o.status === 'preparing') html += '<button class="status-btn btn-preparing" onclick="setStatus(' + o.id + ', \'ready\')">Mark ready</button>';
         else if (o.status === 'ready') html += '<button class="status-btn btn-ready" onclick="setStatus(' + o.id + ', \'served\')">Mark served</button>';
-        html += '<button class="status-btn btn-cancel" onclick="setStatus(' + o.id + ', \'cancelled\')">Cancel</button>';
+        if (o.status !== 'served' && o.status !== 'cancelled') {
+          html += '<button class="status-btn btn-cancel" onclick="setStatus(' + o.id + ', \'cancelled\')">Cancel</button>';
+        }
         html += '</div></div>';
       });
       html += '</div>';
@@ -142,14 +289,81 @@
   }
 
   function setStatus(orderId, newStatus) {
+    var payload = {status: newStatus};
+    if (newStatus === 'cancelled') {
+      var reason = window.prompt('Reason for cancelling this order:');
+      if (!reason || !reason.trim()) return;
+      payload.reason = reason.trim();
+    }
     fetch('/api/v1/orders/' + orderId + '/status/', {
       method: 'POST',
-      headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken')},
-      body: JSON.stringify({status: newStatus})
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') || ''},
+      body: JSON.stringify(payload)
     }).then(function (r) {
       if (!r.ok) alert('Could not update status.');
     }).catch(function () { alert('Network error.'); });
   }
+  window.setStatus = setStatus;
+
+  function payCounter(billId, method) {
+    fetch('/api/v1/counter/bills/' + billId + '/pay/', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') || ''},
+      body: JSON.stringify({method: method})
+    }).then(function (r) {
+      if (!r.ok) alert('Could not record payment.');
+    }).catch(function () { alert('Network error.'); });
+  }
+  window.payCounter = payCounter;
+
+  function generateBill(sessionId) {
+    fetch('/api/v1/counter/bills/generate/', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') || ''},
+      body: JSON.stringify({session_id: sessionId})
+    }).then(function (r) {
+      if (!r.ok) { alert('Could not generate bill.'); return null; }
+      return r.json();
+    }).then(function (bill) {
+      if (bill) alert('Issued ' + bill.invoice_number + ' (' + formatRupees(bill.total_paise) + ')');
+    }).catch(function () { alert('Network error.'); });
+  }
+  window.generateBill = generateBill;
+
+  function reopenOrdering(sessionId) {
+    fetch('/api/v1/counter/sessions/' + sessionId + '/reopen/', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') || ''}
+    }).then(function (r) {
+      if (!r.ok) alert('Could not reopen ordering.');
+    }).catch(function () { alert('Network error.'); });
+  }
+  window.reopenOrdering = reopenOrdering;
+
+  function ackAlert(alertId) {
+    fetch('/api/v1/counter/alerts/' + alertId + '/ack/', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') || ''}
+    }).then(function (r) {
+      if (!r.ok) alert('Could not acknowledge alert.');
+    }).catch(function () { alert('Network error.'); });
+  }
+  window.ackAlert = ackAlert;
+
+  function toggleAvailability(itemId, btn) {
+    fetch('/api/v1/menu/items/' + itemId + '/availability/', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') || ''}
+    }).then(function (r) {
+      if (!r.ok) { alert('Could not update availability.'); return null; }
+      return r.json();
+    }).then(function (data) {
+      if (!data || !btn) return;
+      btn.textContent = data.is_available ? 'Available' : 'Sold out';
+      btn.className = 'btn-avail' + (data.is_available ? '' : ' sold-out');
+    }).catch(function () { alert('Network error.'); });
+  }
+  window.toggleAvailability = toggleAvailability;
 
   function getCookie(name) {
     var v = document.cookie.match('(?:^|; )' + name.replace(/([\.$?*|{}\(\)\[\]\\\/\+^])/g, '\\$1') + '=([^;]*)');
@@ -162,14 +376,23 @@
     statusEl.className = 'stream-status live';
   };
   source.onerror = function () {
-    statusEl.textContent = 'Live updates disconnected (refresh to reconnect)';
+    statusEl.textContent = 'Live updates reconnecting…';
     statusEl.className = 'stream-status dead';
-    source.close();
   };
   source.onmessage = function (ev) {
     try {
       var data = JSON.parse(ev.data);
-      if (data.type === 'init' || data.type === 'update') render(data.orders);
+      if (data.type === 'init' || data.type === 'update') {
+        render(data.orders);
+        if (data.alerts) renderAlerts(data.alerts);
+        if (data.bill_requests) renderBillRequests(data.bill_requests);
+        if (data.unpaid_bills) renderUnpaidBills(data.unpaid_bills);
+        if (data.paid_event && paidBanner) {
+          paidBanner.innerHTML = '<div class="alert-card" style="border-color:#2f5233; background:#2f5233; color:#fff;">' +
+            '<span><strong>Paid:</strong> Table ' + data.paid_event.table_number + ' — ' +
+            escapeHtml(data.paid_event.invoice_number) + ' (' + formatRupees(data.paid_event.total_paise) + ')</span></div>';
+        }
+      }
     } catch (e) { /* ignore malformed */ }
   };
 })();

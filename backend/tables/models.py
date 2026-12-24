@@ -20,7 +20,7 @@ class Table(models.Model):
 
     number = models.PositiveSmallIntegerField(
         unique=True,
-        validators=[MinValueValidator(1), MaxValueValidator(8)],
+        validators=[MinValueValidator(1), MaxValueValidator(50)],
     )
     label = models.CharField(max_length=100, blank=True, default="")
     qr_token = models.CharField(max_length=128, unique=True, default=generate_token)

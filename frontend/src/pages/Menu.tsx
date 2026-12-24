@@ -35,6 +35,13 @@ export function MenuPage() {
   } = useQuery<MenuCategory[], Error>({
     queryKey: ["menu"],
     queryFn: api.getMenu,
+    refetchInterval: 15000,
+  });
+
+  const { data: liveBanners } = useQuery({
+    queryKey: ["live-banners"],
+    queryFn: api.getLiveBanners,
+    refetchInterval: 30000,
   });
 
   const [search, setSearch] = useState("");
@@ -111,6 +118,16 @@ export function MenuPage() {
     return matchSearch && matchJain && matchSpice;
   });
 
+  const visibleItems = filtered.filter(
+    (item) =>
+      activeCategory == null ||
+      categories.some(
+        (c: MenuCategory) =>
+          c.slug === activeCategory &&
+          c.items.some((i: MenuItem) => i.id === item.id)
+      )
+  );
+
   const subtotal = lines.reduce(
     (sum, line) => sum + (itemsById[line.menuItemId]?.price_paise || 0) * line.quantity,
     0
@@ -127,7 +144,32 @@ export function MenuPage() {
         <main className="main">
           <div className="container">
             <Hero3D featured={featured} />
-            <OfferBanner />
+            {liveBanners && liveBanners.length > 0 && (
+              <OfferBanner
+                title={liveBanners[0].title}
+                subtitle={liveBanners[0].subtitle}
+                discountLabel={liveBanners[0].discount_label}
+                themeVariant={liveBanners[0].theme_variant}
+                imageUrl={liveBanners[0].image_url}
+                ctaLabel={
+                  liveBanners[0].cta_type === "category"
+                    ? "Browse category"
+                    : liveBanners[0].cta_type === "item"
+                    ? "View dish"
+                    : undefined
+                }
+                onCta={
+                  liveBanners[0].cta_type === "category" && liveBanners[0].cta_category_slug
+                    ? () => setActiveCategory(liveBanners[0].cta_category_slug)
+                    : liveBanners[0].cta_type === "item" && liveBanners[0].cta_item_slug
+                    ? () => {
+                        const target = allItems.find((i) => i.slug === liveBanners[0].cta_item_slug);
+                        if (target) setOpenItem(target);
+                      }
+                    : undefined
+                }
+              />
+            )}
             <PopularDishes items={allItems} onItemTap={setOpenItem} />
             <h1 className="section-title" style={{ marginBottom: 12 }}>
               Menu
@@ -145,7 +187,7 @@ export function MenuPage() {
               <button
                 type="button"
                 className={`filter-chip ${spiceMax != null ? "active" : ""}`}
-                onClick={() => setSpiceMax(spiceMax == null ? 0 : null)}
+                onClick={() => setSpiceMax(spiceMax == null ? 1 : null)}
                 aria-pressed={spiceMax != null}
               >
                 Mild only (≤1)
@@ -157,24 +199,14 @@ export function MenuPage() {
               onSelect={setActiveCategory}
             />
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16 }}>
-              {filtered
-                .filter(
-                  (item) =>
-                    activeCategory == null ||
-                    categories.some(
-                      (c: MenuCategory) =>
-                        c.slug === activeCategory &&
-                        c.items.some((i: MenuItem) => i.id === item.id)
-                    )
-                )
-                .map((item) => (
-                  <MenuItemCard
-                    key={item.id}
-                    item={item}
-                    onTap={() => setOpenItem(item)}
-                  />
-                ))}
-              {filtered.length === 0 && (
+              {visibleItems.map((item) => (
+                <MenuItemCard
+                  key={item.id}
+                  item={item}
+                  onTap={() => setOpenItem(item)}
+                />
+              ))}
+              {visibleItems.length === 0 && (
                 <div className="state" style={{ gridColumn: "1 / -1" }}>
                   <div className="state-title">No matching items</div>
                 </div>

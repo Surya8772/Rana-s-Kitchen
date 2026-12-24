@@ -10,6 +10,14 @@ import { queryClient } from "./api";
 import { MenuPage } from "./pages/Menu";
 import { OrdersPage } from "./pages/Orders";
 import { TableEntry } from "./pages/TableEntry";
+import { StaffLoginPage } from "./pages/StaffLogin";
+import { AdminLayout } from "./pages/AdminLayout";
+import { AdminAnalyticsPage } from "./pages/AdminAnalytics";
+import { AdminHistoryPage } from "./pages/AdminHistory";
+import { AdminMenuPage } from "./pages/AdminMenu";
+import { AdminBannersPage } from "./pages/AdminBanners";
+import { AdminSettingsPage } from "./pages/AdminSettings";
+import { AdminStaffPage } from "./pages/AdminStaff";
 import { TableBadge } from "./components/TableBadge";
 import { Logo } from "./components/Logo";
 import { useTableStore } from "./store/table";
@@ -67,6 +75,15 @@ export default function App() {
               )
             }
           />
+          <Route path="/staff/login" element={<StaffLoginPage />} />
+          <Route path="/dashboard" element={<AdminLayout />}>
+            <Route index element={<AdminAnalyticsPage />} />
+            <Route path="history" element={<AdminHistoryPage />} />
+            <Route path="menu" element={<AdminMenuPage />} />
+            <Route path="banners" element={<AdminBannersPage />} />
+            <Route path="settings" element={<AdminSettingsPage />} />
+            <Route path="staff" element={<AdminStaffPage />} />
+          </Route>
           <Route
             path="/"
             element={

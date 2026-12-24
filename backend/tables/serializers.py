@@ -27,7 +27,6 @@ class TableSessionSerializer(serializers.ModelSerializer):
             "table",
             "table_number",
             "status",
-            "pin",
             "pin_enabled",
             "idle_timeout_minutes",
             "is_expired",

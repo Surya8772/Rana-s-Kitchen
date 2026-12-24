@@ -1,4 +1,6 @@
 """ranas_kitchen URL Configuration"""
+from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import path, include
 
@@ -18,4 +20,10 @@ urlpatterns = [
     path("api/v1/", include("menu.urls")),
     path("api/v1/", include("tables.urls")),
     path("api/v1/", include("orders.urls")),
+    path("api/v1/", include("billing.urls")),
+    path("api/v1/", include("staff.urls")),
+    path("api/v1/", include("offers.urls")),
 ]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

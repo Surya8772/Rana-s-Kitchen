@@ -30,6 +30,7 @@ export function CartDrawer({
 
   const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
+  const [orderNote, setOrderNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const pendingKey = useRef<string | null>(null);
 
@@ -41,9 +42,10 @@ export function CartDrawer({
     const key = pendingKey.current ?? newIdempotencyKey();
     pendingKey.current = key;
     try {
-      await api.placeOrder(lines, key);
+      await api.placeOrder(lines, key, orderNote.trim());
       pendingKey.current = null;
       await queryClient.invalidateQueries({ queryKey: ["orders"] });
+      setOrderNote("");
       clear();
       onClose();
       navigate("/orders");
@@ -92,6 +94,11 @@ export function CartDrawer({
                       <div style={{ fontSize: 13, color: "#6B5B4A" }}>
                         {formatPrice(item.price_paise)} each
                       </div>
+                      {line.note && (
+                        <div style={{ fontSize: 12, color: "#6B5B4A", fontStyle: "italic" }}>
+                          Note: {line.note}
+                        </div>
+                      )}
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                       <button
@@ -131,6 +138,20 @@ export function CartDrawer({
                   </div>
                 );
               })}
+            </div>
+            <div style={{ marginBottom: 14 }}>
+              <label htmlFor="order-note" style={{ display: "block", fontSize: 13, color: "#6B5B4A", marginBottom: 4 }}>
+                Order note (optional)
+              </label>
+              <input
+                id="order-note"
+                type="text"
+                maxLength={500}
+                value={orderNote}
+                onChange={(e) => setOrderNote(e.target.value)}
+                placeholder="e.g. serve starters first"
+                style={{ width: "100%", height: 40, padding: "0 10px", border: "1px solid #E7D9C0", borderRadius: 8, fontFamily: "inherit", fontSize: 14 }}
+              />
             </div>
             <div className="cart-total" style={{ display: "flex", justifyContent: "space-between", fontSize: 18, fontWeight: 600, marginBottom: 16, color: "#2A1F17" }}>
               <span>Total</span>

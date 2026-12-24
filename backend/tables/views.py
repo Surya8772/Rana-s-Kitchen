@@ -6,6 +6,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.throttling import AnonRateThrottle
 
+from restaurant.models import RestaurantSettings
+
 from .models import Table, TableSession
 from .serializers import TableSessionSerializer
 from .sessions import SESSION_COOKIE_NAME, get_open_session, get_session
@@ -71,7 +73,14 @@ class SessionCreateView(APIView):
         if session is None or session.is_expired():
             if session is not None and session.is_expired():
                 session.close(reason="idle expiry")
-            session = TableSession.objects.create(table=table)
+            rs = RestaurantSettings.load()
+            timeout = rs.default_idle_timeout_minutes if rs else 240
+            pin_on = rs.table_pin_enabled if rs else False
+            session = TableSession.objects.create(
+                table=table,
+                idle_timeout_minutes=timeout,
+                pin_enabled=pin_on,
+            )
 
         session.touch()
 
@@ -111,7 +120,15 @@ class SessionCloseView(APIView):
     """Close a session (staff action)."""
 
     def post(self, request):
-        session = get_session(request)
+        if not (request.user.is_authenticated and request.user.is_staff):
+            return Response({"error": "Staff only."}, status=status.HTTP_403_FORBIDDEN)
+
+        session_id = request.data.get("session_id")
+        if session_id is not None:
+            session = TableSession.objects.filter(id=session_id).first()
+        else:
+            session = get_session(request)
+
         if session is None:
             return Response(
                 {"error": "No active session."},

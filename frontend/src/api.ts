@@ -1,9 +1,29 @@
 import { QueryClient } from "@tanstack/react-query";
+import type { Bill, CurrentBillResponse, BillRequest } from "./types/billing";
 import type { MenuCategory } from "./types/menu";
 import type { Order } from "./types/order";
 import type { Restaurant } from "./types/restaurant";
+import type {
+  AdminBanner,
+  AdminMenuCategory,
+  AdminMenuItem,
+  AdminOffer,
+  AdminSettings,
+  AnalyticsPeriod,
+  DashboardAnalytics,
+  HistoryKind,
+  MenuAuditEntry,
+  PaginatedResponse,
+  StaffRole,
+  StaffUser,
+} from "./types/staff";
 
 export const API_BASE = "/api";
+
+function getCookie(name: string): string {
+  const m = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+  return m ? decodeURIComponent(m[1]) : "";
+}
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -15,9 +35,15 @@ export const queryClient = new QueryClient({
 });
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const method = (init?.method || "GET").toUpperCase();
+  const csrf = method !== "GET" && method !== "HEAD" ? getCookie("csrftoken") : "";
   const res = await fetch(`${API_BASE}${path}`, {
-    headers: { "Accept": "application/json", ...(init?.headers || {}) },
     ...init,
+    headers: {
+      "Accept": "application/json",
+      ...(csrf ? { "X-CSRFToken": csrf } : {}),
+      ...(init?.headers || {}),
+    },
   });
   if (!res.ok) {
     let message = `Request failed (${res.status}). Please try again.`;
@@ -39,7 +65,11 @@ export const api = {
   getRestaurant: () => request<Restaurant>("/v1/restaurant/"),
   getMenu: () => request<MenuCategory[]>("/v1/menu/"),
   getOrders: () => request<Order[]>("/v1/orders/"),
-  placeOrder: (lines: { menuItemId: number; quantity: number }[], idempotencyKey: string) =>
+  placeOrder: (
+    lines: { menuItemId: number; quantity: number; note?: string }[],
+    idempotencyKey: string,
+    note?: string
+  ) =>
     request<Order>("/v1/orders/", {
       method: "POST",
       headers: {
@@ -47,11 +77,158 @@ export const api = {
         "Idempotency-Key": idempotencyKey,
       },
       body: JSON.stringify({
+        note: note || "",
         items: lines.map((line) => ({
           menu_item_id: line.menuItemId,
           quantity: line.quantity,
+          note: line.note || "",
         })),
       }),
+    }),
+  cancelOrder: (id: number) =>
+    request<Order>(`/v1/orders/${id}/cancel/`, { method: "POST" }),
+  callWaiter: () =>
+    request<{ id: number; status: string }>("/v1/tables/call-waiter/", {
+      method: "POST",
+    }),
+  getCurrentBill: () => request<CurrentBillResponse>("/v1/bills/current/"),
+  requestBill: (opts?: { whatsapp_number?: string; whatsapp_consent?: boolean }) =>
+    request<BillRequest>("/v1/bills/request/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(opts || {}),
+    }),
+  createRazorpayOrder: (billId: number) =>
+    request<{
+      key_id: string;
+      order_id: string;
+      amount_paise: number;
+      currency: string;
+      invoice_number: string;
+    }>(`/v1/bills/${billId}/pay/razorpay/`, { method: "POST" }),
+  staffLogin: (username: string, password: string) =>
+    request<StaffUser>("/v1/staff/login/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    }),
+  staffLogout: () => request<{ status: string }>("/v1/staff/logout/", { method: "POST" }),
+  staffMe: () => request<StaffUser>("/v1/staff/me/"),
+  staffChangePassword: (current_password: string, new_password: string) =>
+    request<StaffUser>("/v1/staff/change-password/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ current_password, new_password }),
+    }),
+  getAdminSettings: () => request<AdminSettings>("/v1/admin/settings/"),
+  updateAdminSettings: (payload: Partial<AdminSettings>) =>
+    request<AdminSettings>("/v1/admin/settings/", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  getAdminStaff: () => request<StaffUser[]>("/v1/admin/staff/"),
+  createAdminStaff: (payload: { username: string; password: string; role: StaffRole }) =>
+    request<StaffUser>("/v1/admin/staff/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  updateAdminStaff: (id: number, payload: { role?: StaffRole; is_active?: boolean; new_password?: string }) =>
+    request<StaffUser>(`/v1/admin/staff/${id}/`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  getAdminAnalytics: (period: AnalyticsPeriod) =>
+    request<DashboardAnalytics>(`/v1/admin/analytics/?period=${period}`),
+  getAdminHistory: (kind: HistoryKind, queryString: string) =>
+    request<PaginatedResponse<Record<string, unknown>>>(`/v1/admin/history/${kind}/?${queryString}`),
+  getAdminOrderDetail: (id: number) =>
+    request<Order>(`/v1/admin/history/orders/${id}/`),
+  getAdminBillDetail: (id: number) =>
+    request<Bill>(`/v1/admin/history/bills/${id}/`),
+  getAdminMenu: () =>
+    request<{ categories: AdminMenuCategory[]; audit_logs: MenuAuditEntry[] }>("/v1/admin/menu/"),
+  createAdminCategory: (payload: { name: string; sort_order?: number }) =>
+    request<AdminMenuCategory>("/v1/admin/menu/categories/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  updateAdminCategory: (id: number, payload: { name?: string; sort_order?: number; is_archived?: boolean }) =>
+    request<AdminMenuCategory>(`/v1/admin/menu/categories/${id}/`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  createAdminMenuItem: (payload: Partial<AdminMenuItem> & { category_id: number; name: string; price_paise: number }) =>
+    request<AdminMenuItem>("/v1/admin/menu/items/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  updateAdminMenuItem: (id: number, payload: Partial<AdminMenuItem>) =>
+    request<AdminMenuItem>(`/v1/admin/menu/items/${id}/`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  bulkAdjustPrices: (payload: { percent: number; category_id?: number; preview: boolean }) =>
+    request<{
+      preview: boolean;
+      changes: { id: number; name: string; old_price_paise: number; new_price_paise: number }[];
+    }>("/v1/admin/menu/items/bulk-price/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  reorderMenuItems: (item_ids: number[]) =>
+    request<{ status: string }>("/v1/admin/menu/items/reorder/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ item_ids }),
+    }),
+  uploadMenuItemImage: (id: number, file: File) => {
+    const formData = new FormData();
+    formData.append("image", file);
+    return request<AdminMenuItem>(`/v1/admin/menu/items/${id}/image/`, {
+      method: "POST",
+      body: formData,
+    });
+  },
+  revertMenuItemImage: (id: number) =>
+    request<AdminMenuItem>(`/v1/admin/menu/items/${id}/revert-image/`, {
+      method: "POST",
+    }),
+  getLiveBanners: () => request<AdminBanner[]>("/v1/banners/"),
+  getAdminBanners: () => request<AdminBanner[]>("/v1/admin/banners/"),
+  createAdminBanner: (payload: Partial<AdminBanner>) =>
+    request<AdminBanner>("/v1/admin/banners/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  updateAdminBanner: (id: number, payload: Partial<AdminBanner>) =>
+    request<AdminBanner>(`/v1/admin/banners/${id}/`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  deleteAdminBanner: (id: number) =>
+    request<void>(`/v1/admin/banners/${id}/`, { method: "DELETE" }),
+  getAdminOffers: () => request<AdminOffer[]>("/v1/admin/offers/"),
+  createAdminOffer: (payload: Partial<AdminOffer>) =>
+    request<AdminOffer>("/v1/admin/offers/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  updateAdminOffer: (id: number, payload: Partial<AdminOffer>) =>
+    request<AdminOffer>(`/v1/admin/offers/${id}/`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
     }),
 };
 

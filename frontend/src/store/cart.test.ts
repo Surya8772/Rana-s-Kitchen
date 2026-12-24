@@ -41,4 +41,13 @@ describe("cart store", () => {
     expect(useCartStore.getState().lines).toHaveLength(0);
     expect(useCartStore.getState().totalQuantity()).toBe(0);
   });
+
+  it("persists lines array rather than boolean", () => {
+    useCartStore.getState().addItem(7);
+    const raw = sessionStorage.getItem("ranas_cart");
+    expect(raw).toBeTruthy();
+    const parsed = JSON.parse(raw as string);
+    expect(Array.isArray(parsed.state.lines)).toBe(true);
+    expect(parsed.state.lines).toEqual([{ menuItemId: 7, quantity: 1 }]);
+  });
 });

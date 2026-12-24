@@ -16,4 +16,5 @@ class RestaurantSettingsSerializer(serializers.ModelSerializer):
             "gst_number",
             "fssai_number",
             "gst_rate_percent",
+            "gst_inclusive",
         ]

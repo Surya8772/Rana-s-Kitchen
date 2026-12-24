@@ -27,6 +27,9 @@ INSTALLED_APPS = [
     "menu",
     "tables",
     "orders",
+    "billing",
+    "staff",
+    "offers",
 ]
 
 MIDDLEWARE = [
@@ -81,6 +84,8 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
@@ -99,3 +104,19 @@ REST_FRAMEWORK = {
 SITE_NAME = os.getenv("SITE_NAME", "RANA's Kitchen")
 # Public origin customers reach (frontend). Set to the LAN IP in dev so phone QRs work.
 SITE_URL = os.getenv("SITE_URL", "http://localhost:5173").rstrip("/")
+
+# Razorpay (test mode keys live in .env)
+RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID", "")
+RAZORPAY_KEY_SECRET = os.getenv("RAZORPAY_KEY_SECRET", "")
+RAZORPAY_WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET", "")
+
+# Redis / RQ background worker
+REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+
+# WhatsApp Business Cloud API (leave empty to use mock/sandbox sender in dev)
+WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN", "")
+WHATSAPP_PHONE_NUMBER_ID = os.getenv("WHATSAPP_PHONE_NUMBER_ID", "")
+WHATSAPP_VERIFY_TOKEN = os.getenv("WHATSAPP_VERIFY_TOKEN", "")
+WHATSAPP_APP_SECRET = os.getenv("WHATSAPP_APP_SECRET", "")
+WHATSAPP_TEMPLATE_NAME = os.getenv("WHATSAPP_TEMPLATE_NAME", "ranas_kitchen_ebill")
+EBILL_LINK_EXPIRY_SECONDS = int(os.getenv("EBILL_LINK_EXPIRY_SECONDS", "86400"))

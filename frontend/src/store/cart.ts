@@ -1,16 +1,18 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 
-export type CartLine = { menuItemId: number; quantity: number };
+export type CartLine = { menuItemId: number; quantity: number; note?: string };
 
 type CartState = {
   lines: CartLine[];
   addItem: (id: number) => void;
   removeItem: (id: number) => void;
   setQuantity: (id: number, qty: number) => void;
+  setNote: (id: number, note: string) => void;
   clear: () => void;
   totalQuantity: () => number;
   lineQuantity: (id: number) => number;
+  lineNote: (id: number) => string;
 };
 
 // sessionStorage with a safe in-memory fallback when storage is unavailable
@@ -73,17 +75,27 @@ export const useCartStore = create<CartState>()(
           ),
         }));
       },
+      setNote: (id, note) =>
+        set((state) => ({
+          lines: state.lines.map((l) =>
+            l.menuItemId === id ? { ...l, note: note.slice(0, 200) } : l
+          ),
+        })),
       clear: () => set({ lines: [] }),
       totalQuantity: () => get().lines.reduce((sum, l) => sum + l.quantity, 0),
       lineQuantity: (id) => {
         const line = get().lines.find((l) => l.menuItemId === id);
         return line ? line.quantity : 0;
       },
+      lineNote: (id) => {
+        const line = get().lines.find((l) => l.menuItemId === id);
+        return line?.note || "";
+      },
     }),
     {
       name: STORAGE_KEY,
       storage: createJSONStorage(() => safeSessionStorage()),
-      partialize: () => ({ lines: true }),
+      partialize: (state) => ({ lines: state.lines }),
     }
   )
 );

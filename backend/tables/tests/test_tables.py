@@ -89,3 +89,38 @@ class TokenValidationTests(TestCase):
         response = ValidateTableView.as_view()(request, token="invalid_token")
         self.assertEqual(response.status_code, 404)
         self.assertFalse(response.data["valid"])
+
+
+class SessionSecurityTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        from rest_framework.test import APIClient
+
+        self.table = Table.objects.create(number=1, label="Table 1")
+        self.session = TableSession.objects.create(table=self.table, pin="1234", pin_enabled=True)
+        self.anon = APIClient()
+        self.staff = get_user_model().objects.create_user(
+            "cashier", "cashier@example.com", "pass12345", is_staff=True
+        )
+        self.staff_client = APIClient()
+        self.staff_client.force_login(self.staff)
+
+    def test_session_serializer_hides_pin(self):
+        from tables.serializers import TableSessionSerializer
+
+        data = TableSessionSerializer(self.session).data
+        self.assertNotIn("pin", data)
+        self.assertTrue(data["pin_enabled"])
+
+    def test_close_session_requires_staff(self):
+        res = self.anon.post("/api/v1/sessions/close/", {"session_id": self.session.id}, format="json")
+        self.assertEqual(res.status_code, 403)
+        self.session.refresh_from_db()
+        self.assertEqual(self.session.status, TableSession.STATUS_OPEN)
+
+        staff_res = self.staff_client.post(
+            "/api/v1/sessions/close/", {"session_id": self.session.id}, format="json"
+        )
+        self.assertEqual(staff_res.status_code, 200)
+        self.session.refresh_from_db()
+        self.assertEqual(self.session.status, TableSession.STATUS_CLOSED)

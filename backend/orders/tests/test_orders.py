@@ -284,6 +284,27 @@ class OrderStatusTransitionTests(OrderTestBase):
         )
         self.assertEqual(response.status_code, 404)
 
+    def test_invalid_transition_rejected(self):
+        # Cannot jump from placed directly to served.
+        response = self.staff_client.post(
+            f"/api/v1/orders/{self.order.id}/status/",
+            {"status": "served"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        # Cannot transition out of cancelled.
+        self.staff_client.post(
+            f"/api/v1/orders/{self.order.id}/status/",
+            {"status": "cancelled", "reason": "Test"},
+            format="json",
+        )
+        after_cancel = self.staff_client.post(
+            f"/api/v1/orders/{self.order.id}/status/",
+            {"status": "preparing"},
+            format="json",
+        )
+        self.assertEqual(after_cancel.status_code, 400)
+
 
 class KitchenDashboardTests(OrderTestBase):
     def setUp(self):
@@ -303,6 +324,9 @@ class KitchenDashboardTests(OrderTestBase):
         response = self.staff_client.get("/kitchen/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Order #1")
+        self.assertContains(response, "₹240")
+        self.assertNotContains(response, "₹24000")
+        self.assertContains(response, "window.setStatus = setStatus")
 
     def test_customer_cannot_access_kitchen(self):
         response = self.client.get("/kitchen/")
@@ -349,3 +373,92 @@ class OrderStreamTests(OrderTestBase):
         request.user = self.anonymous
         response = self.order_stream(request)
         self.assertEqual(response.status_code, 403)
+
+    def test_closed_session_cannot_access_stream(self):
+        self.session.close(reason="staff close")
+        request = self.factory.get("/api/v1/orders/stream/")
+        request.user = self.anonymous
+        request.COOKIES[SESSION_COOKIE_NAME] = str(self.session.id)
+        response = self.order_stream(request)
+        self.assertEqual(response.status_code, 403)
+
+
+class OperationalPolishTests(OrderTestBase):
+    def setUp(self):
+        super().setUp()
+        self.staff = User.objects.create_user(
+            "kitchen", "kitchen@example.com", "pass12345", is_staff=True
+        )
+        self.staff_client = APIClient()
+        self.staff_client.force_login(self.staff)
+
+    def test_order_and_item_notes_saved_and_logged(self):
+        res = self.client.post(
+            "/api/v1/orders/",
+            {
+                "note": "Serve starters first",
+                "items": [
+                    {"menu_item_id": self.paneer.id, "quantity": 1, "note": "Less spicy"}
+                ],
+            },
+            format="json",
+            HTTP_IDEMPOTENCY_KEY="note-key-1",
+        )
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(res.data["note"], "Serve starters first")
+        self.assertEqual(res.data["items"][0]["note"], "Less spicy")
+        self.assertEqual(len(res.data["events"]), 1)
+        self.assertEqual(res.data["events"][0]["to_status"], "placed")
+
+    def test_staff_cancel_requires_reason_and_logs_event(self):
+        created = self.place(self.lines(), key="cancel-reason-key")
+        oid = created.data["id"]
+        missing_reason = self.staff_client.post(
+            f"/api/v1/orders/{oid}/status/",
+            {"status": "cancelled"},
+            format="json",
+        )
+        self.assertEqual(missing_reason.status_code, 400)
+
+        ok = self.staff_client.post(
+            f"/api/v1/orders/{oid}/status/",
+            {"status": "cancelled", "reason": "Out of paneer"},
+            format="json",
+        )
+        self.assertEqual(ok.status_code, 200)
+        self.assertEqual(ok.data["cancel_reason"], "Out of paneer")
+        order = Order.objects.get(pk=oid)
+        self.assertEqual(order.events.count(), 2)
+        last_ev = order.events.last()
+        self.assertEqual(last_ev.actor, self.staff)
+        self.assertEqual(last_ev.note, "Out of paneer")
+
+    def test_customer_cancel_only_when_placed(self):
+        created = self.place(self.lines(), key="cust-cancel-key")
+        oid = created.data["id"]
+        res = self.client.post(f"/api/v1/orders/{oid}/cancel/")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.data["status"], "cancelled")
+
+        created2 = self.place(self.lines(), key="cust-cancel-key-2")
+        oid2 = created2.data["id"]
+        self.staff_client.post(
+            f"/api/v1/orders/{oid2}/status/", {"status": "preparing"}, format="json"
+        )
+        res2 = self.client.post(f"/api/v1/orders/{oid2}/cancel/")
+        self.assertEqual(res2.status_code, 400)
+
+    def test_waiter_call_and_ack(self):
+        res = self.client.post("/api/v1/tables/call-waiter/")
+        self.assertEqual(res.status_code, 201)
+        alert_id = res.data["id"]
+
+        self.assertEqual(self.client.get("/api/v1/counter/alerts/").status_code, 403)
+        list_res = self.staff_client.get("/api/v1/counter/alerts/")
+        self.assertEqual(list_res.status_code, 200)
+        self.assertEqual(len(list_res.data), 1)
+
+        ack_res = self.staff_client.post(f"/api/v1/counter/alerts/{alert_id}/ack/")
+        self.assertEqual(ack_res.status_code, 200)
+        self.assertEqual(ack_res.data["status"], "acknowledged")
+        self.assertEqual(len(self.staff_client.get("/api/v1/counter/alerts/").data), 0)

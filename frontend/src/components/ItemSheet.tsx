@@ -8,8 +8,9 @@ type ItemSheetProps = {
 };
 
 export function ItemSheet({ item, onClose }: ItemSheetProps) {
-  const { lineQuantity, addItem, setQuantity } = useCartStore();
+  const { lineQuantity, lineNote, addItem, setQuantity, setNote } = useCartStore();
   const qty = lineQuantity(item.id);
+  const note = lineNote(item.id);
   const isOpen = qty > 0;
 
   // The sheet is mounted only while an item is selected (see Menu); cart state
@@ -47,6 +48,10 @@ export function ItemSheet({ item, onClose }: ItemSheetProps) {
               rows={3}
               className="item-note"
               placeholder="e.g. less spicy"
+              maxLength={200}
+              value={note}
+              disabled={!isOpen}
+              onChange={(e) => setNote(item.id, e.target.value)}
               style={{ width: "100%", padding: 10, border: "1px solid #E7D9C0", borderRadius: 8, fontFamily: "inherit", fontSize: 14, resize: "vertical" }}
             />
           </div>

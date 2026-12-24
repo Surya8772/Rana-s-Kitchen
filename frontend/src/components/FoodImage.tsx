@@ -20,11 +20,12 @@ export function FoodImage({
   height = 800,
 }: FoodImageProps) {
   const slug = item.slug;
-  const src = `/food/${slug}.webp`;
-  const srcSet = [
-    `/food/${slug}.webp 400w`,
-    `/food/${slug}.webp 800w`,
-  ].join(", ");
+  const uploadedUrl = item.image_url;
+  const src = uploadedUrl || `/food/${slug}.webp`;
+  const srcSet = uploadedUrl
+    ? undefined
+    : [`/food/${slug}.webp 400w`, `/food/${slug}.webp 800w`].join(", ");
+  const showImage = Boolean(uploadedUrl) || !item.image_is_placeholder;
 
   return (
     <figure
@@ -42,11 +43,11 @@ export function FoodImage({
       }}
       className={className}
     >
-      {!item.image_is_placeholder ? (
+      {showImage ? (
         <img
           src={src}
           srcSet={srcSet}
-          sizes="(max-width: 600px) 100vw, 800px"
+          sizes={srcSet ? "(max-width: 600px) 100vw, 800px" : undefined}
           alt={item.name}
           loading="lazy"
           decoding="async"
@@ -55,7 +56,6 @@ export function FoodImage({
             height: "100%",
             objectFit: "cover",
             display: "block",
-            opacity: item.image_is_placeholder ? 0 : 1,
           }}
         />
       ) : (

@@ -18,6 +18,18 @@ class RestaurantSettings(models.Model):
         null=True,
         help_text="GST rate in percent, e.g. 5.00. Leave empty until confirmed.",
     )
+    gst_inclusive = models.BooleanField(
+        default=False,
+        help_text="Whether menu prices already include GST.",
+    )
+    default_idle_timeout_minutes = models.PositiveIntegerField(
+        default=240,
+        help_text="Default table session idle timeout in minutes.",
+    )
+    table_pin_enabled = models.BooleanField(
+        default=False,
+        help_text="Require a 4-digit PIN when customers join a table session.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
