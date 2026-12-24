@@ -11,7 +11,7 @@ from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
 from menu.models import MenuItem
-from tables.sessions import SESSION_COOKIE_NAME, get_open_session
+from tables.sessions import SESSION_COOKIE_NAME, get_open_session, get_session
 
 from .models import Order, OrderItem
 from .serializers import OrderSerializer
@@ -73,11 +73,15 @@ def kitchen_dashboard(request):
 def order_stream(request):
     """Server-sent events: pushes full order list whenever any order changes.
 
+    Staff see all orders. Customers see only their own table session's orders.
+
     Shortcut: long-polls updated_at every 3s, tying up one worker per connection.
     Fine for dev/single-kiosk; production should use Redis pub/sub or Channels.
     """
-    if not (request.user.is_authenticated and request.user.is_staff):
-        return HttpResponseForbidden("Staff only")
+    session = get_session(request)
+    is_staff = request.user.is_authenticated and request.user.is_staff
+    if not is_staff and session is None:
+        return HttpResponseForbidden("Staff or table session required")
 
     def event_stream():
         last_max = None
@@ -88,11 +92,11 @@ def order_stream(request):
             if not sent_initial:
                 sent_initial = True
                 last_max = current_max
-                orders = _orders_payload()
+                orders = _orders_payload(is_staff, session)
                 yield f"data: {json.dumps({'type': 'init', 'orders': orders})}\n\n"
             elif current_max is not None and current_max != last_max:
                 last_max = current_max
-                orders = _orders_payload()
+                orders = _orders_payload(is_staff, session)
                 yield f"data: {json.dumps({'type': 'update', 'orders': orders})}\n\n"
             time.sleep(3)
 
@@ -102,7 +106,10 @@ def order_stream(request):
     return response
 
 
-def _orders_payload():
+def _orders_payload(is_staff=False, session=None):
+    queryset = Order.objects.select_related("table_session__table").prefetch_related("items")
+    if not is_staff and session is not None:
+        queryset = queryset.filter(table_session=session)
     return [
         {
             "id": o.id,
@@ -120,9 +127,7 @@ def _orders_payload():
                 for i in o.items.all()
             ],
         }
-        for o in Order.objects.select_related("table_session__table")
-        .prefetch_related("items")
-        .order_by("-created_at")
+        for o in queryset.order_by("-created_at")
     ]
 
 
