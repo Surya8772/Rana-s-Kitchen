@@ -6,7 +6,7 @@ import {
   Navigate,
 } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { queryClient } from "./api";
+import { api, queryClient } from "./api";
 import { MenuPage } from "./pages/Menu";
 import { OrdersPage } from "./pages/Orders";
 import { TableEntry } from "./pages/TableEntry";
@@ -32,8 +32,8 @@ export default function App() {
       setRestoring(false);
       return;
     }
-    fetch("/api/v1/sessions/me/")
-      .then((res) => (res.ok ? res.json() : null))
+    api
+      .getTableSession()
       .then((data) => {
         if (data) {
           useTableStore

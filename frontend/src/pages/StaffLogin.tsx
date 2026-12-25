@@ -12,7 +12,7 @@ export function StaffLoginPage() {
 
   useEffect(() => {
     // Ensure csrftoken cookie is set before login POST.
-    fetch("/api/v1/staff/login/").catch(() => undefined);
+    api.ensureCsrf().catch(() => undefined);
   }, []);
 
   async function handleSubmit(e: React.FormEvent) {

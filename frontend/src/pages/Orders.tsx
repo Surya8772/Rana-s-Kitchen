@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { api, formatPrice } from "../api";
+import { api, API_BASE, formatPrice } from "../api";
 import { useT } from "../lib/i18n";
 import { Footer } from "../components/Footer";
 import { Header } from "../components/Header";
@@ -56,7 +56,7 @@ export function OrdersPage() {
       setStreamStatus("dead");
       return;
     }
-    const es = new EventSource("/api/v1/orders/stream/");
+    const es = new EventSource(`${API_BASE}/v1/orders/stream/`, { withCredentials: true });
     esRef.current = es;
 
     es.onopen = () => setStreamStatus("live");

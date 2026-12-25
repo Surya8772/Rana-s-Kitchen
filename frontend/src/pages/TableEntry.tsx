@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { api } from "../api";
 import { Logo } from "../components/Logo";
 import { useTableStore } from "../store/table";
 
@@ -27,13 +28,7 @@ export function TableEntry() {
       setValidating(true);
       try {
         // 1. Validate the token
-        const validateRes = await fetch(`/api/v1/tables/validate/${token}/`);
-        if (!validateRes.ok) {
-          setError("Invalid or rotated QR code. Please ask staff for help.");
-          setValidating(false);
-          return;
-        }
-        const validateData = await validateRes.json();
+        const validateData = await api.validateTable(token);
         if (!validateData.valid) {
           setError(validateData.error || "Invalid QR code. Please ask staff for help.");
           setValidating(false);
@@ -41,17 +36,7 @@ export function TableEntry() {
         }
 
         // 2. Create or join the session (sets the HttpOnly cookie)
-        const sessionRes = await fetch("/api/v1/sessions/", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ token }),
-        });
-        if (!sessionRes.ok) {
-          setError("Unable to start a table session. Please ask staff for help.");
-          setValidating(false);
-          return;
-        }
-        const sessionData = await sessionRes.json();
+        const sessionData = await api.createTableSession(token);
 
         // 3. Store table context
         if (!cancelled) {
@@ -63,9 +48,13 @@ export function TableEntry() {
           );
           navigate("/menu");
         }
-      } catch {
+      } catch (err) {
         if (!cancelled) {
-          setError("Network error. Please ask staff for help.");
+          const message =
+            err instanceof Error && !(err instanceof TypeError)
+              ? err.message
+              : "Network error. Please ask staff for help.";
+          setError(message);
         }
       } finally {
         if (!cancelled) setValidating(false);

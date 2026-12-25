@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { api, formatPrice } from "../api";
+import { api, API_BASE, formatPrice } from "../api";
 import type { Order } from "../types/order";
 import type { Bill } from "../types/billing";
 import type { HistoryKind } from "../types/staff";
@@ -32,7 +32,7 @@ export function AdminHistoryPage() {
     queryFn: () => api.getAdminHistory(kind, params.toString()),
   });
 
-  const csvHref = `/api/v1/admin/history/${kind}/?${params.toString()}&export=csv`;
+  const csvHref = `${API_BASE}/v1/admin/history/${kind}/?${params.toString()}&export=csv`;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>

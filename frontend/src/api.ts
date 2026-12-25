@@ -20,9 +20,40 @@ import type {
 
 export const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) || "/api";
 
+let csrfToken = "";
+let csrfPromise: Promise<string> | null = null;
+
 function getCookie(name: string): string {
   const m = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
   return m ? decodeURIComponent(m[1]) : "";
+}
+
+function getCsrfToken(): string {
+  return getCookie("csrftoken") || csrfToken;
+}
+
+async function ensureCsrfToken(): Promise<string> {
+  const existing = getCsrfToken();
+  if (existing) return existing;
+  if (!csrfPromise) {
+    csrfPromise = fetch(`${API_BASE}/v1/staff/login/`, {
+      credentials: "include",
+      headers: { Accept: "application/json" },
+    })
+      .then(async (res) => {
+        if (!res.ok) return "";
+        const body = await res.json().catch(() => null);
+        if (body && typeof body.csrf_token === "string") {
+          csrfToken = body.csrf_token;
+        }
+        return getCsrfToken();
+      })
+      .catch(() => "")
+      .finally(() => {
+        csrfPromise = null;
+      });
+  }
+  return csrfPromise;
 }
 
 export const queryClient = new QueryClient({
@@ -36,9 +67,11 @@ export const queryClient = new QueryClient({
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const method = (init?.method || "GET").toUpperCase();
-  const csrf = method !== "GET" && method !== "HEAD" ? getCookie("csrftoken") : "";
+  const isUnsafe = method !== "GET" && method !== "HEAD" && method !== "OPTIONS";
+  const csrf = isUnsafe ? getCsrfToken() || (await ensureCsrfToken()) : "";
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
+    credentials: "include",
     headers: {
       "Accept": "application/json",
       ...(csrf ? { "X-CSRFToken": csrf } : {}),
@@ -58,10 +91,26 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (res.status === 204) {
     return null as T;
   }
-  return (await res.json()) as T;
+  const data = await res.json();
+  if (data && typeof data === "object" && typeof (data as Record<string, unknown>).csrf_token === "string") {
+    csrfToken = (data as Record<string, string>).csrf_token;
+  }
+  return data as T;
 }
 
 export const api = {
+  ensureCsrf: () => request<{ csrf: string; csrf_token?: string }>("/v1/staff/login/"),
+  validateTable: (token: string) =>
+    request<{ valid: boolean; table_number: number; table_label?: string; error?: string }>(
+      `/v1/tables/validate/${token}/`
+    ),
+  createTableSession: (token: string) =>
+    request<{ id: string }>("/v1/sessions/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    }),
+  getTableSession: () => request<{ id: string; table_number: number }>("/v1/sessions/me/"),
   getRestaurant: () => request<Restaurant>("/v1/restaurant/"),
   getMenu: () => request<MenuCategory[]>("/v1/menu/"),
   getOrders: () => request<Order[]>("/v1/orders/"),

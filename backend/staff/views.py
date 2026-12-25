@@ -5,6 +5,7 @@ from django.contrib.auth.models import Group
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
+from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -49,7 +50,7 @@ class StaffLoginView(APIView):
 
     @method_decorator(ensure_csrf_cookie)
     def get(self, request):
-        return Response({"csrf": "ok"})
+        return Response({"csrf": "ok", "csrf_token": get_token(request)})
 
     def post(self, request):
         username = str(request.data.get("username") or "").strip()
@@ -86,7 +87,7 @@ class StaffLoginView(APIView):
             profile.save(update_fields=["failed_login_attempts", "locked_until", "updated_at"])
 
         login(request, user)
-        return Response(StaffUserSerializer(user).data)
+        return Response({**StaffUserSerializer(user).data, "csrf_token": get_token(request)})
 
 
 class StaffLogoutView(APIView):
@@ -105,7 +106,7 @@ class StaffMeView(APIView):
         role = get_staff_role(request.user)
         if role is None:
             return Response({"error": "Authentication required."}, status=status.HTTP_403_FORBIDDEN)
-        return Response(StaffUserSerializer(request.user).data)
+        return Response({**StaffUserSerializer(request.user).data, "csrf_token": get_token(request)})
 
 
 class StaffChangePasswordView(APIView):
