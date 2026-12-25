@@ -1,0 +1,16 @@
+{
+  "name": "RANA's Kitchen Board",
+  "short_name": "RANA Kitchen",
+  "start_url": "/kitchen/",
+  "scope": "/kitchen/",
+  "display": "standalone",
+  "background_color": "#FAF3E8",
+  "theme_color": "#FAF3E8",
+  "icons": [
+    {
+      "src": "/static/brand/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -5,6 +5,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Kitchen — RANA's Kitchen</title>
+<meta name="theme-color" content="#FAF3E8" />
+<link rel="manifest" href="{% static 'brand/manifest.json' %}" />
 <link rel="icon" type="image/png" href="{% static 'brand/logo.png' %}">
 <link rel="stylesheet" href="{% static 'brand/admin.css' %}">
 <style>
@@ -49,6 +51,23 @@
   .menu-toggle { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #e7d9c0; border-radius: 8px; font-size: 13px; }
   .btn-avail { border: none; border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer; color: #fff; background: #2f5233; }
   .btn-avail.sold-out { background: #b5542f; }
+  .offline-banner { margin: 10px 0; padding: 10px 14px; border-radius: 8px; background: #2a1f17; color: #faf3e8; font-size: 13px; font-weight: 600; display: none; align-items: center; justify-content: space-between; gap: 10px; }
+  #kot-print-area { display: none; }
+  @media print {
+    @page { size: 80mm auto; margin: 4mm; }
+    body > *:not(#kot-print-area) { display: none !important; }
+    #kot-print-area {
+      display: block !important;
+      width: 72mm;
+      color: #000;
+      background: #fff;
+      font-family: "Courier New", monospace;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    #kot-print-area h2 { font-size: 15px; margin: 0 0 4px; text-align: center; }
+    #kot-print-area hr { border: none; border-top: 1px dashed #000; margin: 6px 0; }
+  }
   @media (max-width: 640px) { body { padding: 10px; } .order-card { flex-direction: column; } .actions { align-self: flex-end; } }
 </style>
 </head>
@@ -70,6 +89,11 @@
   </div>
 {% else %}
   <div id="stream-status" class="stream-status dead">Connecting to live updates…</div>
+  <div id="offline-banner" class="offline-banner" role="status">
+    <span id="offline-text">Offline — queued actions will sync on reconnect.</span>
+    <button class="status-btn btn-preparing" onclick="flushOfflineQueue()">Sync now</button>
+  </div>
+  <div id="kot-print-area" aria-hidden="true"></div>
 
   <div id="paid-banner" class="alerts-bar"></div>
 
@@ -166,6 +190,7 @@
         {% if order.status != "served" and order.status != "cancelled" %}
           <button class="status-btn btn-cancel" onclick="setStatus({{ order.id }}, 'cancelled')">Cancel</button>
         {% endif %}
+        <button class="status-btn" style="background:#6b5b4a;" onclick="printKOT({{ order.id }})">Print KOT</button>
       </div>
     </div>
     {% empty %}
@@ -280,12 +305,91 @@
         if (o.status !== 'served' && o.status !== 'cancelled') {
           html += '<button class="status-btn btn-cancel" onclick="setStatus(' + o.id + ', \'cancelled\')">Cancel</button>';
         }
+        html += '<button class="status-btn" style="background:#6b5b4a;" onclick="printKOT(' + o.id + ')">Print KOT</button>';
         html += '</div></div>';
       });
       html += '</div>';
     });
     if (!html) html = '<div class="empty"><h2 style="font-family:Georgia,Cambria,serif;">No orders yet</h2><p>Orders placed at tables will appear here.</p></div>';
     container.innerHTML = html;
+    window._lastOrders = orders;
+  }
+
+  var OFFLINE_KEY = 'rk_offline_queue';
+  var offlineBanner = document.getElementById('offline-banner');
+  var offlineText = document.getElementById('offline-text');
+
+  function getQueue() {
+    try { return JSON.parse(localStorage.getItem(OFFLINE_KEY) || '[]'); } catch (e) { return []; }
+  }
+  function saveQueue(q) {
+    try { localStorage.setItem(OFFLINE_KEY, JSON.stringify(q)); } catch (e) { /* ignore */ }
+    updateOfflineBanner();
+  }
+  function updateOfflineBanner() {
+    if (!offlineBanner || !offlineText) return;
+    var q = getQueue();
+    if (!navigator.onLine || q.length > 0) {
+      offlineBanner.style.display = 'flex';
+      offlineText.textContent = (!navigator.onLine ? 'Offline' : 'Online') + ' — ' + q.length + ' queued action(s) waiting to sync.';
+    } else {
+      offlineBanner.style.display = 'none';
+    }
+  }
+  function queuedFetch(url, bodyObj) {
+    return fetch(url, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') || ''},
+      body: bodyObj ? JSON.stringify(bodyObj) : undefined
+    }).catch(function () {
+      var q = getQueue();
+      q.push({url: url, body: bodyObj || null});
+      saveQueue(q);
+      return null;
+    });
+  }
+  function flushOfflineQueue() {
+    var q = getQueue();
+    if (!q.length || !navigator.onLine) return;
+    var next = q.shift();
+    fetch(next.url, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') || ''},
+      body: next.body ? JSON.stringify(next.body) : undefined
+    }).then(function (r) {
+      if (r.ok || r.status < 500) {
+        saveQueue(q);
+        if (q.length) flushOfflineQueue();
+      }
+    }).catch(function () { /* stay queued */ });
+  }
+  window.flushOfflineQueue = flushOfflineQueue;
+  window.addEventListener('online', function () { updateOfflineBanner(); flushOfflineQueue(); });
+  window.addEventListener('offline', updateOfflineBanner);
+  updateOfflineBanner();
+
+  function printKOT(orderId) {
+    var area = document.getElementById('kot-print-area');
+    var list = window._lastOrders || [];
+    var order = list.find(function (o) { return o.id === orderId; });
+    if (!area) return;
+    if (!order) { window.print(); return; }
+    var html = '<h2>RANA\'s Kitchen - KOT</h2>';
+    html += '<div>Order #' + order.id + ' | Table ' + order.table_number + '</div>';
+    html += '<div>' + new Date(order.created_at).toLocaleString('en-IN', {timeZone: 'Asia/Kolkata'}) + '</div><hr />';
+    order.items.forEach(function (it) {
+      html += '<div><strong>' + it.quantity + ' x ' + escapeHtml(it.name) + '</strong></div>';
+      if (it.note) html += '<div>  Note: ' + escapeHtml(it.note) + '</div>';
+    });
+    if (order.note) html += '<hr /><div>Order note: ' + escapeHtml(order.note) + '</div>';
+    html += '<hr />';
+    area.innerHTML = html;
+    window.print();
+  }
+  window.printKOT = printKOT;
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('{% static "brand/sw.js" %}').catch(function () { /* ignore */ });
   }
 
   function setStatus(orderId, newStatus) {
@@ -295,24 +399,16 @@
       if (!reason || !reason.trim()) return;
       payload.reason = reason.trim();
     }
-    fetch('/api/v1/orders/' + orderId + '/status/', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') || ''},
-      body: JSON.stringify(payload)
-    }).then(function (r) {
-      if (!r.ok) alert('Could not update status.');
-    }).catch(function () { alert('Network error.'); });
+    queuedFetch('/api/v1/orders/' + orderId + '/status/', payload).then(function (r) {
+      if (r && !r.ok) alert('Could not update status.');
+    });
   }
   window.setStatus = setStatus;
 
   function payCounter(billId, method) {
-    fetch('/api/v1/counter/bills/' + billId + '/pay/', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') || ''},
-      body: JSON.stringify({method: method})
-    }).then(function (r) {
-      if (!r.ok) alert('Could not record payment.');
-    }).catch(function () { alert('Network error.'); });
+    queuedFetch('/api/v1/counter/bills/' + billId + '/pay/', {method: method}).then(function (r) {
+      if (r && !r.ok) alert('Could not record payment.');
+    });
   }
   window.payCounter = payCounter;
 

@@ -251,4 +251,32 @@ Done:
 - Docs: `docs/privacy-and-retention.md` (with Indian DPDP Act notes) and `docs/security/step-5-1-security-report.md`
 - Tests & checks: 80/80 backend tests pass, `ruff check .` clean, frontend `eslint`, `vitest` (9/9), and `tsc && vite build` green
 
-### Phase 5, Step 5.2: Not started
+### Phase 5, Step 5.2: Deployment, backups, monitoring - DONE
+
+Done:
+- Production Docker setup (`docker-compose.prod.yml`, `backend/Dockerfile.prod` with `uvicorn` ASGI + `whitenoise` + `collectstatic` + `/health/` check + non-root user, `frontend/Dockerfile.prod` multi-stage build, `deploy/Caddyfile` with automatic Let's Encrypt TLS & SSE `flush_interval -1`)
+- Monitoring & logging (`settings.py`): optional `SENTRY_DSN` integration (`traces_sample_rate=0.1`, PII disabled) and structured stdout logging
+- Automated nightly backups & restore (`scripts/backup_db.sh` with `pg_dump` + `rclone` off-site sync, `scripts/restore_db.sh`), with tested local backup/restore round-trip (`MenuItems: 62, Tables: 8`)
+- Operations runbook (`docs/runbook.md`): blank kitchen screen, failed Razorpay webhooks, failed WhatsApp sends, uptime monitoring, restore procedure, and free-tier portfolio hosting guide
+- Free-tier portfolio hosting config: `render.yaml` (Render Free Docker Web Service), `frontend/vercel.json` (Vercel SPA routing), `VITE_API_URL` & `CSRF_TRUSTED_ORIGINS` env support
+- Tests & checks: 80/80 backend tests pass, `ruff check .` clean, frontend `eslint`, `vitest` (9/9), and `tsc && vite build` green
+
+### Phase 5, Step 5.3: Counter and kitchen operations - DONE
+
+Done:
+- Kitchen & counter PWA (`backend/static/brand/manifest.json`, `sw.js`, registered in `kitchen.html`) + offline-tolerant action queue (`localStorage` `rk_offline_queue`, offline banner, auto-flush on `online` + manual **Sync now**)
+- 80mm thermal KOT print stylesheet (`@page { size: 80mm auto; margin: 4mm; }`, `#kot-print-area`, **Print KOT** button on every ticket)
+- Hindi (`hi`) & English (`en`) customer UI (`frontend/src/lib/i18n.ts`, `हिन्दी / EN` toggle in `Header.tsx`, Devanagari font fallbacks in `index.css`, `i18n.test.ts`)
+- Accessibility audit across all 4 surfaces (`docs/accessibility-audit.md`), including `.btn.accent` contrast fix (`#2A1F17` on `#D9822B` for WCAG AA)
+- Tests & checks: 80/80 backend tests pass, `ruff check .` clean, frontend `eslint`, `vitest` (10/10), and `tsc && vite build` green
+
+### Phase 5, Step 5.4: Go-live and handover - DONE
+
+Done:
+- Go-live checklist tailored for **Render + Supabase + Cloudflare Pages** (`docs/go-live-checklist.md`)
+- Staff quick-start guides in English and Hindi (`docs/staff-guides/kitchen-guide.md`, `counter-guide.md`, `owner-guide.md`)
+- Owner photo replacement guide (`docs/owner-photo-guide.md`)
+- Final security, Ponytail, test, and accessibility audit report (`docs/security/final-phase-5-audit.md`)
+- Final verification: `sonar analyze secrets` (0 secrets), `npm audit` (0 vulnerabilities), 80/80 backend tests, `ruff check .` clean, frontend `eslint`, `vitest` (10/10), and `tsc && vite build` green
+
+## PROJECT COMPLETE (PHASES 1 TO 5)

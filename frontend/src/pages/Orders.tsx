@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api, formatPrice } from "../api";
+import { useT } from "../lib/i18n";
 import { Footer } from "../components/Footer";
 import { Header } from "../components/Header";
 import { useTableStore } from "../store/table";
@@ -21,6 +22,7 @@ function statusLabel(status: string): string {
 }
 
 export function OrdersPage() {
+  const t = useT();
   const queryClient = useQueryClient();
   const tableNumber = useTableStore((state) => state.tableNumber);
   const [streamStatus, setStreamStatus] = useState<"connecting" | "live" | "dead">("connecting");
@@ -85,7 +87,7 @@ export function OrdersPage() {
       <main className="main">
         <div className="container">
           <h1 className="section-title" style={{ marginBottom: 4 }}>
-            Your orders
+            {t("yourOrders")}
           </h1>
           <p style={{ color: "#6B5B4A", margin: "0 0 20px" }}>
             {tableNumber ? `Table ${tableNumber}` : ""}
@@ -139,12 +141,12 @@ export function OrdersPage() {
 
           {orders && orders.length === 0 && (
             <div className="state">
-              <div className="state-title">No orders yet</div>
+              <div className="state-title">{t("noOrdersYet")}</div>
               <p style={{ margin: "0 0 16px", color: "#6B5B4A" }}>
                 Anything you order will show up here.
               </p>
               <Link to="/menu" className="btn accent" style={{ textDecoration: "none" }}>
-                Browse the menu
+                {t("browseMenu")}
               </Link>
             </div>
           )}
@@ -408,7 +410,7 @@ export function OrdersPage() {
                 className="btn"
                 style={{ textDecoration: "none" }}
               >
-                Download PDF e-bill
+                {t("downloadPdf")}
               </a>
             </div>
           )}
@@ -419,7 +421,7 @@ export function OrdersPage() {
               className="card"
               style={{ padding: 14, marginBottom: 16, borderColor: "#D9822B", backgroundColor: "#FFF9F0" }}
             >
-              <strong>Bill requested.</strong> Waiting for counter to issue your bill (ordering is paused).
+              <strong>{t("billRequestedBanner")}</strong>
             </div>
           )}
 
@@ -468,7 +470,7 @@ export function OrdersPage() {
                     checked={whatsappConsent}
                     onChange={(e) => setWhatsappConsent(e.target.checked)}
                   />
-                  Send my bill on WhatsApp
+                  {t("sendBillWhatsapp")}
                 </label>
                 <button
                   type="button"
@@ -490,7 +492,7 @@ export function OrdersPage() {
                     }
                   }}
                 >
-                  {requestingBill ? "Requesting bill…" : "Request bill"}
+                  {requestingBill ? t("requestingBill") : t("requestBill")}
                 </button>
                 {billError && (
                   <p role="alert" style={{ color: "#B5542F", fontSize: 13, marginTop: 6 }}>
@@ -502,7 +504,7 @@ export function OrdersPage() {
 
           {orders && orders.length > 0 && (
             <Link to="/menu" className="btn" style={{ textDecoration: "none" }}>
-              Back to menu
+              {t("backToMenu")}
             </Link>
           )}
         </div>

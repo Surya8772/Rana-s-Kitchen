@@ -1,0 +1,12 @@
+FROM node:20-alpine AS build
+
+WORKDIR /app
+COPY package.json package-lock.json* ./
+RUN npm ci --ignore-scripts
+COPY . .
+RUN npm run build
+
+FROM alpine:3.20
+WORKDIR /srv
+COPY --from=build /app/dist /srv/dist
+CMD ["sh", "-c", "cp -r /srv/dist/* /out/ && tail -f /dev/null"]

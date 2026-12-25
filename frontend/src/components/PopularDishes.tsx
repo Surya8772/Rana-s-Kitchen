@@ -1,4 +1,5 @@
 import type { MenuItem } from "../types/menu";
+import { useT } from "../lib/i18n";
 import { CardTilt } from "./CardTilt";
 import { FoodImage } from "./FoodImage";
 import { formatPrice } from "../api";
@@ -9,6 +10,7 @@ type PopularDishesProps = {
 };
 
 export function PopularDishes({ items, onItemTap }: PopularDishesProps) {
+  const t = useT();
   const featured = items.filter((item) => item.is_available).slice(0, 4);
 
   return (
@@ -17,7 +19,7 @@ export function PopularDishes({ items, onItemTap }: PopularDishesProps) {
         className="section-title"
         style={{ fontFamily: "Georgia, Cambria, serif", fontSize: 24, margin: "0 0 16px 0" }}
       >
-        Popular dishes
+        {t("popularDishes")}
       </h2>
       <div style={{ display: "flex", gap: 12, overflowX: "auto", paddingBottom: 12 }}>
         {featured.map((item) => (

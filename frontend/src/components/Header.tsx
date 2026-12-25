@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api } from "../api";
+import { useLangStore, useT } from "../lib/i18n";
 import { Logo } from "./Logo";
 import { useTableStore } from "../store/table";
 
@@ -11,6 +12,8 @@ export function Header() {
     queryFn: api.getRestaurant,
   });
   const tableNumber = useTableStore((state) => state.tableNumber);
+  const { lang, toggle } = useLangStore();
+  const t = useT();
   const [waiterMsg, setWaiterMsg] = useState<string | null>(null);
   const [calling, setCalling] = useState(false);
 
@@ -22,7 +25,7 @@ export function Header() {
     setWaiterMsg(null);
     try {
       await api.callWaiter();
-      setWaiterMsg("Waiter notified");
+      setWaiterMsg(t("waiterNotified"));
     } catch (err) {
       setWaiterMsg(err instanceof Error ? err.message : "Please wait before calling again.");
     } finally {
@@ -48,7 +51,7 @@ export function Header() {
           <span className="veg-mark" aria-label="Pure veg" />
         </div>
         {tableNumber && (
-          <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>
+          <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 6 }}>
             {waiterMsg && (
               <span role="status" style={{ fontSize: 12, color: "#2F5233", fontWeight: 600 }}>
                 {waiterMsg}
@@ -57,18 +60,27 @@ export function Header() {
             <button
               type="button"
               className="btn"
+              onClick={toggle}
+              aria-label="Switch language"
+              style={{ padding: "0 10px", fontSize: 12 }}
+            >
+              {lang === "en" ? "हिन्दी" : "EN"}
+            </button>
+            <button
+              type="button"
+              className="btn"
               onClick={handleCallWaiter}
               disabled={calling}
-              style={{ padding: "0 12px", fontSize: 13 }}
+              style={{ padding: "0 10px", fontSize: 12 }}
             >
-              {calling ? "Calling…" : "Call waiter"}
+              {calling ? t("calling") : t("callWaiter")}
             </button>
             <Link
               to="/orders"
               className="btn"
-              style={{ textDecoration: "none", padding: "0 12px", fontSize: 13 }}
+              style={{ textDecoration: "none", padding: "0 10px", fontSize: 12 }}
             >
-              Orders
+              {t("orders")}
             </Link>
           </div>
         )}

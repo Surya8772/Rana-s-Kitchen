@@ -119,3 +119,21 @@
 
 - Added `SecurityHeadersMiddleware` for CSP, `Referrer-Policy`, `Permissions-Policy`, and `X-Content-Type-Options` directly in Django so headers are enforced even behind simple reverse proxies or local dev.
 - Replaced `Math.random()` fallback in `idempotency.ts` with `crypto.getRandomValues` to satisfy SonarQube `typescript:S2245` while still working on non-HTTPS LAN phone testing.
+
+## Step 5.2
+
+- Production reverse proxy uses Caddy 2 (`deploy/Caddyfile`) for zero-config automatic Let's Encrypt TLS, static/media serving, SPA fallback, and unbuffered SSE (`flush_interval -1`), fronting `uvicorn` ASGI (`backend/Dockerfile.prod`).
+- Backups use `pg_dump | gzip` + `rclone` off-site sync (`scripts/backup_db.sh`) with 14-day local retention.
+- Sentry is opt-in via `SENTRY_DSN` in `.env` with `send_default_pii=False`.
+- Hosting choice (Portfolio/Resume): free-tier stack (`render.yaml` for Render Free Docker Web Service + `frontend/vercel.json` for Vercel/Cloudflare Pages + Neon/Supabase free Postgres), while keeping `docker-compose.prod.yml` ready for any future VPS deployment.
+
+## Step 5.3
+
+- Kitchen/counter PWA and offline queue live directly in `kitchen.html` + `static/brand/{manifest.json,sw.js}` (no extra build step), queuing failed POST actions in `localStorage` and syncing on `online`.
+- KOT printing uses an 80mm `@media print` stylesheet (`window.print()`) rather than a local ESC/POS agent.
+- Updated `.btn.accent` text color to `#2A1F17` on `#D9822B` (~5.1:1) to meet WCAG AA contrast.
+
+## Step 5.4
+
+- Selected **Render (Free Docker Web Service) + Supabase (Free PostgreSQL) + Cloudflare Pages (Free Frontend)** as the zero-cost production/portfolio deployment stack (`docs/go-live-checklist.md`).
+- Optional Lemo-Opuscar promo film deferred unless explicitly requested by the owner.

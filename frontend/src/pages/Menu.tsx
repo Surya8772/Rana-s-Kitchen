@@ -14,6 +14,7 @@ import { Hero3D } from "../components/Hero3D";
 import { PopularDishes } from "../components/PopularDishes";
 import { OfferBanner } from "../components/OfferBanner";
 import { useQuery } from "@tanstack/react-query";
+import { useT } from "../lib/i18n";
 import { useCartStore } from "../store/cart";
 
 const sheetVariants = {
@@ -28,6 +29,7 @@ const pageVariants = {
 };
 
 export function MenuPage() {
+  const t = useT();
   const {
     data: categories,
     isLoading,
@@ -172,7 +174,7 @@ export function MenuPage() {
             )}
             <PopularDishes items={allItems} onItemTap={setOpenItem} />
             <h1 className="section-title" style={{ marginBottom: 12 }}>
-              Menu
+              {t("menu")}
             </h1>
             <MenuSearch value={search} onChange={setSearch} />
             <div style={{ display: "flex", gap: 10, marginBottom: 18, flexWrap: "wrap" }}>
@@ -182,7 +184,7 @@ export function MenuPage() {
                 onClick={() => setShowJain(!showJain)}
                 aria-pressed={showJain}
               >
-                Jain-friendly
+                {t("jainFriendly")}
               </button>
               <button
                 type="button"
@@ -190,7 +192,7 @@ export function MenuPage() {
                 onClick={() => setSpiceMax(spiceMax == null ? 1 : null)}
                 aria-pressed={spiceMax != null}
               >
-                Mild only (≤1)
+                {t("mildOnly")}
               </button>
             </div>
             <CategoryTabs
@@ -208,7 +210,7 @@ export function MenuPage() {
               ))}
               {visibleItems.length === 0 && (
                 <div className="state" style={{ gridColumn: "1 / -1" }}>
-                  <div className="state-title">No matching items</div>
+                  <div className="state-title">{t("noMatching")}</div>
                 </div>
               )}
             </div>
