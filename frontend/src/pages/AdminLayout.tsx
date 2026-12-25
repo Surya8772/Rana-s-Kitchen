@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { api } from "../api";
+import { api, API_BASE } from "../api";
 import { Logo } from "../components/Logo";
 import type { StaffUser } from "../types/staff";
 
+const KITCHEN_URL = `${API_BASE.replace(/\/api\/?$/, "")}/kitchen/`;
 export function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -105,7 +106,7 @@ export function AdminLayout() {
             </>
           )}
           <a
-            href="/kitchen/"
+            href={KITCHEN_URL}
             className="filter-chip"
             style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}
           >
@@ -146,7 +147,7 @@ export function AdminOverview() {
           <Link to="/dashboard/staff" className="btn" style={{ textDecoration: "none" }}>
             Staff
           </Link>
-          <a href="/kitchen/" className="btn" style={{ textDecoration: "none" }}>
+          <a href={KITCHEN_URL} className="btn" style={{ textDecoration: "none" }}>
             Kitchen &amp; Counter
           </a>
         </div>
