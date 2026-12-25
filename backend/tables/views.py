@@ -1,5 +1,3 @@
-import os
-
 from django.conf import settings
 from rest_framework import status
 from rest_framework.response import Response
@@ -88,13 +86,12 @@ class SessionCreateView(APIView):
         response = Response(serializer.data, status=status.HTTP_200_OK)
 
         # Set HttpOnly, Secure, SameSite cookie.
-        secure = os.getenv("DJANGO_DEBUG", "true") != "true"
         response.set_cookie(
             SESSION_COOKIE_NAME,
             str(session.id),
             httponly=True,
-            secure=secure,
-            samesite="Lax",
+            secure=settings.SESSION_COOKIE_SECURE,
+            samesite=settings.SESSION_COOKIE_SAMESITE,
             max_age=session.idle_timeout_minutes * 60,
         )
         return response
@@ -137,5 +134,8 @@ class SessionCloseView(APIView):
 
         session.close(reason="staff close")
         response = Response({"status": "closed"})
-        response.delete_cookie(SESSION_COOKIE_NAME)
+        response.delete_cookie(
+            SESSION_COOKIE_NAME,
+            samesite=settings.SESSION_COOKIE_SAMESITE,
+        )
         return response
