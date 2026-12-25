@@ -21,6 +21,10 @@ CORS_ALLOWED_ORIGINS = [
     if o.strip()
 ]
 CORS_ALLOW_CREDENTIALS = True
+from corsheaders.defaults import default_headers
+
+CORS_ALLOW_HEADERS = [*default_headers, "idempotency-key"]
+
 CSRF_TRUSTED_ORIGINS = list(
     dict.fromkeys(
         [
