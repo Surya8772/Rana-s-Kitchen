@@ -33,8 +33,17 @@ export function Header() {
   return (
     <header className="header">
       <div className="header-inner">
-        <div className="brand" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-          <Logo size={26} />
+        <div
+          className="brand"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            fontSize: 17,
+            whiteSpace: "nowrap",
+          }}
+        >
+          <Logo size={24} />
           {name}
           <span className="veg-mark" aria-label="Pure veg" />
         </div>

@@ -1,53 +1,173 @@
-# RANA's Kitchen
+# RANA's Kitchen — QR Restaurant Ordering & Billing System
 
-A pure veg family restaurant QR ordering system. Built with Django 5, Django REST
-Framework, PostgreSQL, and React + Vite.
+A complete, mobile-first QR dine-in ordering, kitchen display, billing, Razorpay/counter payment, WhatsApp e-bill, and owner admin system for **RANA's Kitchen - A Pure Veg Family Restaurant** (Okni, Hazaribagh, Jharkhand).
 
-## Stack
+---
 
-- Backend: Python 3.12, Django 5, DRF, PostgreSQL
-- Frontend: React, Vite, TypeScript, TanStack Query
-- Realtime: Django Channels + Redis (Phase 2)
-- Repo layout: `/backend`, `/frontend`, `/docs`
+## What This Project Does
 
-## Run locally
+1. **Customers (No App, No Login):**
+   - Scan the printed QR code on their table (`/t/<token>`).
+   - Browse the pure-veg menu with real food photos, search, Jain-friendly & mild-spice filters, and add items with notes.
+   - Place orders (idempotent against double-taps/bad 4G), track live order status, call a waiter, and request the bill with optional WhatsApp e-bill delivery.
+   - Pay online via Razorpay (UPI/Card) or at the counter, and download a PDF invoice.
+2. **Kitchen & Counter Staff (`/kitchen/`):**
+   - Live Server-Sent Events (SSE) board showing incoming orders, notes, waiter alerts, bill requests, unpaid bills, and one-tap sold-out toggles.
+   - Advance orders (`placed` → `preparing` → `ready` → `served` or `cancelled` with reason), generate bills, reopen ordering, and record Cash/UPI counter payments.
+3. **Owner Admin Dashboard (`/staff/login` → `/dashboard`):**
+   - Role-based access (`owner`, `cashier`, `kitchen`), login rate limiting & lockout, and forced password change.
+   - Today's KPIs, SQL analytics (top/bottom items, category revenue, peak hours, payment split, daily/weekly/monthly trends), filterable history & CSV export.
+   - Menu & pricing manager (create/edit/archive, bulk % price preview/apply, drag-to-reorder, WebP photo upload, audit log).
+   - Banners & offers studio (scheduled banners with 360px live phone preview + server-side percentage/flat offer rules).
 
-1. Copy `.env.example` to `.env` and fill in secrets.
-2. Start the stack:
-   ```
+---
+
+## Project Structure
+
+```text
+/backend      Django 5 + DRF APIs, kitchen board, PDF & WhatsApp billing, SQLite/PostgreSQL
+/frontend     React + TypeScript + Vite customer menu, orders, and owner admin dashboard
+/docs         Architecture decisions, security reports, WhatsApp setup, privacy & image briefs
+```
+
+---
+
+## Option A: Run Locally (Recommended for Development)
+
+### 1. Prerequisites
+- **Python 3.12+**
+- **Node.js 20+** and **npm**
+- **Git**
+
+### 2. Environment File (`.env`)
+Copy `.env.example` to `.env` at the repo root and adjust if needed:
+```powershell
+copy .env.example .env
+```
+For local phone QR testing on Wi-Fi, find your PC's Wi-Fi IPv4 address (`ipconfig`) and set `SITE_URL` in `.env`:
+```env
+SITE_URL=http://<YOUR-LAN-IP>:5173
+```
+
+### 3. Backend Setup & Start (Terminal 1)
+```powershell
+cd "D:\RANA'S Kitchen\backend"
+pip install -r requirements.txt
+
+# Use local SQLite for quick dev (or Postgres via DATABASE_URL in .env)
+$env:DATABASE_URL="sqlite:///dev.sqlite3"
+
+# Apply database migrations
+python manage.py migrate
+
+# Seed the 62 pure-veg menu items and 8 tables (safe to re-run)
+python manage.py seed_menu
+python manage.py seed_tables
+
+# Attach food photos from backend/media/food/ to menu items
+python manage.py attach_food_photos
+
+# Generate printable A6 table-tent QR PDFs in backend/qr_sheets/
+python manage.py generate_qr_sheets
+
+# Create an owner/admin user if you don't have one yet
+python manage.py createsuperuser
+
+# Start the backend server (accessible on LAN)
+python manage.py runserver 0.0.0.0:8000
+```
+
+### 4. Frontend Setup & Start (Terminal 2)
+```powershell
+cd "D:\RANA'S Kitchen\frontend"
+npm install
+npm run dev -- --host
+```
+
+### 5. Optional: Background Worker for WhatsApp Retries
+If Redis is running (e.g. via Docker), start the RQ worker so WhatsApp e-bills retry with exponential backoff:
+```powershell
+cd "D:\RANA'S Kitchen\backend"
+$env:DATABASE_URL="sqlite:///dev.sqlite3"
+rq worker --url redis://localhost:6379/0
+```
+*(If Redis is not running, the backend safely falls back to inline delivery/mock mode without failing payments.)*
+
+---
+
+## Option B: Run Everything with Docker Compose
+
+1. Make sure `.env` exists at the repo root.
+2. Start PostgreSQL, Redis, Django backend, RQ worker, and Vite frontend:
+   ```powershell
    docker compose up --build
    ```
-3. Backend API: http://localhost:8000
-4. Frontend: http://localhost:5173
-5. Django admin: http://localhost:8000/admin
+3. In another terminal, seed menu, tables, and QR sheets inside the backend container:
+   ```powershell
+   docker compose exec backend python manage.py seed_menu
+   docker compose exec backend python manage.py seed_tables
+   docker compose exec backend python manage.py attach_food_photos
+   docker compose exec backend python manage.py generate_qr_sheets
+   docker compose exec backend python manage.py createsuperuser
+   ```
 
-## Backend commands
+---
 
+## Key URLs
+
+- **Customer Table QR Entry:** `http://<YOUR-LAN-IP>:5173/t/<qr_token>`
+- **Customer Menu:** `http://localhost:5173/menu`
+- **Customer Orders & Bill:** `http://localhost:5173/orders`
+- **Kitchen & Counter Board:** `http://127.0.0.1:8000/kitchen/`
+- **Owner Admin Dashboard:** `http://localhost:5173/staff/login` → `/dashboard`
+- **Django Admin:** `http://127.0.0.1:8000/admin/`
+- **Health Check:** `http://127.0.0.1:8000/health/`
+
+---
+
+## Useful Management Commands
+
+| Command | What it does |
+| --- | --- |
+| `python manage.py seed_menu` | Loads all 62 pure-veg menu items (idempotent). |
+| `python manage.py seed_tables` | Creates Tables 1–8 with unique QR tokens. |
+| `python manage.py attach_food_photos` | Links photos in `backend/media/food/` to matching `MenuItem`s. |
+| `python manage.py generate_qr_sheets` | Generates A6 table-tent QR PDFs in `backend/qr_sheets/` using `SITE_URL`. |
+
+---
+
+## Tests, Linting & Security Checks
+
+### Backend
+```powershell
+cd "D:\RANA'S Kitchen\backend"
+$env:DATABASE_URL="sqlite:///:memory:"
+python manage.py test
+ruff check .
 ```
-cd backend
-python manage.py migrate
-python manage.py seed_menu       # load the 62-item pure veg menu (idempotent)
-python manage.py test            # run the test suite
+
+### Frontend
+```powershell
+cd "D:\RANA'S Kitchen\frontend"
+npm run lint
+npm test
+npm run build
+npm audit --omit=dev
 ```
 
-## Frontend
-
-```
-cd frontend
-npm ci
-npm run dev      # dev server
-npm run build    # type-check + production build
-npm run lint     # eslint
+### SonarQube Secrets Scan
+```powershell
+sonar analyze secrets backend frontend/src
 ```
 
-## Checks
+---
 
-- ruff + mypy (backend), eslint + tsc (frontend)
-- pytest for backend tests
-- Playwright end-to-end (from Phase 2)
-- SkillSpector security reports in `/docs/security/`
-- Ponytail review and audit at every gate
+## Troubleshooting
 
-## License
-
-Private project.
+- **Phone says `ERR_ADDRESS_UNREACHABLE` when scanning a QR:**
+  1. Your PC's Wi-Fi IP probably changed. Run `ipconfig` to find the new IPv4 address.
+  2. Update `SITE_URL=http://<NEW-IP>:5173` in `.env`.
+  3. Re-run `python manage.py generate_qr_sheets` in `backend/` and scan the updated QR.
+  4. Confirm both phone and PC are on the same Wi-Fi and `npm run dev -- --host` is running.
+- **"Razorpay credentials are not configured":**
+  Add `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` (Test Mode) to `.env` and restart the backend. See [DECISIONS.md](DECISIONS.md) for the Razorpay go-live checklist and [docs/whatsapp-setup.md](docs/whatsapp-setup.md) for WhatsApp Business Cloud API setup.

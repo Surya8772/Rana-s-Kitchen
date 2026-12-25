@@ -3,6 +3,7 @@ from django.http import StreamingHttpResponse, HttpResponseForbidden
 from django.shortcuts import redirect, render, get_object_or_404
 from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.http import require_GET
 import json
 import time
 from rest_framework import status
@@ -91,6 +92,7 @@ class OrderStatusTransitionView(APIView):
         )
 
 
+@require_GET
 @ensure_csrf_cookie
 def kitchen_dashboard(request):
     """Server-rendered kitchen board. Staff only."""
@@ -126,6 +128,7 @@ def kitchen_dashboard(request):
     )
 
 
+@require_GET
 def order_stream(request):
     """Server-sent events: pushes full order list whenever any order changes.
 

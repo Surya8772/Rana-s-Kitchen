@@ -13,17 +13,17 @@ export function TableBadge() {
       className="table-badge"
       style={{
         position: "fixed",
-        top: 60,
+        bottom: 20,
         left: 16,
-        zIndex: 5,
+        zIndex: 55,
         backgroundColor: "#2A1F17",
         color: "#FAF3E8",
-        padding: "6px 12px",
+        padding: "8px 14px",
         borderRadius: 20,
-        fontSize: 14,
+        fontSize: 13,
         fontWeight: 600,
         border: "1px solid #E7D9C0",
-        boxShadow: "0 2px 8px rgba(42, 31, 23, 0.12)",
+        boxShadow: "0 2px 8px rgba(42, 31, 23, 0.16)",
       }}
     >
       {tableLabel ? `${tableLabel}` : `Table ${tableNumber}`}

@@ -236,4 +236,19 @@ Done:
   - `AdminBanners.tsx` (`/dashboard/banners`) with 360px live phone preview using `<OfferBanner />`, scheduling, priority, and offer rules manager
 - Tests & checks: 76/76 backend tests pass, `ruff check .` clean, frontend `eslint`, `vitest` (9/9), and `tsc && vite build` green
 
-### Phase 5, Step 5.1: Not started
+### Phase 5, Step 5.1: Testing and security - DONE
+
+Done:
+- Security scans & audits:
+  - SonarQube Cloud (`Surya8772_Rana-s-Kitchen`) + `sonar analyze secrets`: 0 secrets, 0 hotspots; fixed `python:S3752` (`@require_GET` on `kitchen_dashboard` & `order_stream`), `typescript:S2245` (`crypto.getRandomValues` in `idempotency.ts`), and `docker:S6470`/`docker:S6471` (`.dockerignore` + non-root `USER` in Dockerfiles)
+  - `npm audit --omit=dev`: 0 vulnerabilities
+- OWASP hardening:
+  - `SecurityHeadersMiddleware` (`Content-Security-Policy`, `Referrer-Policy`, `Permissions-Policy`, `X-Content-Type-Options`)
+  - Production HTTPS cookie & HSTS flags in `settings.py` when `DEBUG=False`
+- Resilience, load & E2E tests:
+  - `tests_security_resilience.py`: security headers, disguised upload rejection, Redis outage resilience during payment settlement, and 8-table / 24-order burst test
+  - `frontend/e2e/full-journey.spec.ts`: Playwright E2E journey spec
+- Docs: `docs/privacy-and-retention.md` (with Indian DPDP Act notes) and `docs/security/step-5-1-security-report.md`
+- Tests & checks: 80/80 backend tests pass, `ruff check .` clean, frontend `eslint`, `vitest` (9/9), and `tsc && vite build` green
+
+### Phase 5, Step 5.2: Not started

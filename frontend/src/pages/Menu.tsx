@@ -143,7 +143,7 @@ export function MenuPage() {
         <Header />
         <main className="main">
           <div className="container">
-            <Hero3D featured={featured} />
+            <Hero3D featured={featured} onSelect={setOpenItem} />
             {liveBanners && liveBanners.length > 0 && (
               <OfferBanner
                 title={liveBanners[0].title}

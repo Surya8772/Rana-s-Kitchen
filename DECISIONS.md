@@ -114,3 +114,8 @@
 - Dedicated `offers` app (`Offer`, `Banner`) keeps promotional scheduling and discount rules separate from `menu` and `billing`; `generate_bill_for_session` automatically applies the highest valid active `Offer` in integer paise when no manual discount is supplied.
 - A `Banner` may optionally reference an `Offer`, but a `Banner` alone never alters bill prices.
 - End of Phase 4 permissions review: every `/api/v1/admin/*` endpoint enforces `owner` role (or `owner`/`cashier` for history) server-side via `has_staff_role`, returning `403` for unauthorized staff and anonymous users.
+
+## Step 5.1
+
+- Added `SecurityHeadersMiddleware` for CSP, `Referrer-Policy`, `Permissions-Policy`, and `X-Content-Type-Options` directly in Django so headers are enforced even behind simple reverse proxies or local dev.
+- Replaced `Math.random()` fallback in `idempotency.ts` with `crypto.getRandomValues` to satisfy SonarQube `typescript:S2245` while still working on non-HTTPS LAN phone testing.
