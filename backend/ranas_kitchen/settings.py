@@ -91,7 +91,8 @@ ASGI_APPLICATION = "ranas_kitchen.asgi.application"
 DATABASES = {
     "default": dj_database_url.config(
         default=os.getenv("DATABASE_URL", "postgres://ranas:ranas@localhost:5432/ranas"),
-        conn_max_age=600,
+        conn_max_age=0,
+        disable_server_side_cursors=True,
     )
 }
 
