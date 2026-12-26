@@ -1,7 +1,9 @@
 from django.db import IntegrityError, transaction, models
 from django.http import StreamingHttpResponse, HttpResponseForbidden
 from django.shortcuts import redirect, render, get_object_or_404
-from django.utils import timezone
+from django.utils import asyncio
+import time
+from asgiref.sync import sync_to_asynczone
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET
 import json
@@ -130,95 +132,65 @@ def kitchen_dashboard(request):
 
 @require_GET
 def order_stream(request):
-    """Server-sent events: pushes full order list whenever any order changes.
-
-    Staff see all orders. Customers see only their own table session's orders.
-
-    Shortcut: long-polls updated_at every 3s, tying up one worker per connection.
-    Fine for dev/single-kiosk; production should use Redis pub/sub or Channels.
-    """
     is_staff = request.user.is_authenticated and request.user.is_staff
     session = None if is_staff else get_open_session(request)
     if not is_staff and session is None:
         return HttpResponseForbidden("Staff or table session required")
 
-    def event_stream():
+    state = {"sig": None, "paid": None, "sent": False}
+
+    def poll():
+        agg = Order.objects.aggregate(m=models.Max("updated_at"))
+        alert_agg = (
+            WaiterCall.objects.filter(status=WaiterCall.STATUS_OPEN).aggregate(
+                m=models.Max("id"), c=models.Count("id")
+            )
+            if is_staff else {"m": None, "c": 0}
+        )
+        bill_req_agg = BillRequest.objects.aggregate(
+            m=models.Max("updated_at"), c=models.Count("id")
+        )
+        bill_agg = Bill.objects.aggregate(
+            m=models.Max("id"), c=models.Count("id"),
+            paid=models.Count("id", filter=models.Q(status=Bill.STATUS_PAID)),
+        )
+        sig = (agg["m"], alert_agg["m"], alert_agg["c"],
+               bill_req_agg["m"], bill_req_agg["c"],
+               bill_agg["m"], bill_agg["c"], bill_agg["paid"])
+        if state["sent"] and sig == state["sig"]:
+            return None
+        paid_increased = state["paid"] is not None and bill_agg["paid"] > state["paid"]
+        kind = "init" if not state["sent"] else "update"
+        state["sig"] = sig
+        state["paid"] = bill_agg["paid"]
+        state["sent"] = True
+        payload = {"type": kind, "orders": _orders_payload(is_staff, session)}
+        if is_staff:
+            payload["alerts"] = _alerts_payload()
+            payload["bill_requests"] = _bill_requests_payload()
+            payload["unpaid_bills"] = _unpaid_bills_payload()
+            if paid_increased:
+                latest_paid = (
+                    Bill.objects.filter(status=Bill.STATUS_PAID)
+                    .select_related("table_session__table")
+                    .order_by("-id").first()
+                )
+                if latest_paid:
+                    payload["paid_event"] = {
+                        "invoice_number": latest_paid.invoice_number,
+                        "table_number": latest_paid.table_session.table.number,
+                        "total_paise": latest_paid.total_paise,
+                    }
+        return payload
+
+    async def event_stream():
         yield ": " + " " * 2048 + "\n\n"
-        last_max = None
-        last_alert_id = None
-        last_bill_sig = None
-        sent_initial = False
         while True:
-            agg = Order.objects.aggregate(m=models.Max("updated_at"))
-            current_max = agg["m"]
-            alert_agg = (
-                WaiterCall.objects.filter(status=WaiterCall.STATUS_OPEN).aggregate(
-                    m=models.Max("id"), c=models.Count("id")
-                )
-                if is_staff
-                else {"m": None, "c": 0}
-            )
-            current_alert_sig = (alert_agg["m"], alert_agg["c"])
-            bill_req_agg = BillRequest.objects.aggregate(
-                m=models.Max("updated_at"), c=models.Count("id")
-            )
-            bill_agg = Bill.objects.aggregate(
-                m=models.Max("id"),
-                c=models.Count("id"),
-                paid=models.Count("id", filter=models.Q(status=Bill.STATUS_PAID)),
-            )
-            current_bill_sig = (
-                bill_req_agg["m"],
-                bill_req_agg["c"],
-                bill_agg["m"],
-                bill_agg["c"],
-                bill_agg["paid"],
-            )
-            if not sent_initial:
-                sent_initial = True
-                last_max = current_max
-                last_alert_id = current_alert_sig
-                last_bill_sig = current_bill_sig
-                orders = _orders_payload(is_staff, session)
-                payload = {"type": "init", "orders": orders}
-                if is_staff:
-                    payload["alerts"] = _alerts_payload()
-                    payload["bill_requests"] = _bill_requests_payload()
-                    payload["unpaid_bills"] = _unpaid_bills_payload()
-                yield f"data: {json.dumps(payload)}\n\n"
-            elif (
-                (current_max is not None and current_max != last_max)
-                or (is_staff and current_alert_sig != last_alert_id)
-                or current_bill_sig != last_bill_sig
-            ):
-                paid_increased = (
-                    last_bill_sig is not None and current_bill_sig[4] > last_bill_sig[4]
-                )
-                last_max = current_max
-                last_alert_id = current_alert_sig
-                last_bill_sig = current_bill_sig
-                orders = _orders_payload(is_staff, session)
-                payload = {"type": "update", "orders": orders}
-                if is_staff:
-                    payload["alerts"] = _alerts_payload()
-                    payload["bill_requests"] = _bill_requests_payload()
-                    payload["unpaid_bills"] = _unpaid_bills_payload()
-                    if paid_increased:
-                        latest_paid = (
-                            Bill.objects.filter(status=Bill.STATUS_PAID)
-                            .select_related("table_session__table")
-                            .order_by("-id")
-                            .first()
-                        )
-                        if latest_paid:
-                            payload["paid_event"] = {
-                                "invoice_number": latest_paid.invoice_number,
-                                "table_number": latest_paid.table_session.table.number,
-                                "total_paise": latest_paid.total_paise,
-                            }
+            payload = await sync_to_async(poll, thread_sensitive=False)()
+            if payload is not None:
                 yield f"data: {json.dumps(payload)}\n\n"
             yield ": ping\n\n"
-            time.sleep(3)
+            await asyncio.sleep(2)
 
     response = StreamingHttpResponse(event_stream(), content_type="text/event-stream")
     response["Cache-Control"] = "no-cache"
