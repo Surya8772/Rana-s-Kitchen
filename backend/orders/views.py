@@ -189,8 +189,8 @@ def order_stream(request):
             payload = await sync_to_async(poll, thread_sensitive=False)()
             if payload is not None:
                 yield f"data: {json.dumps(payload)}\n\n"
-            yield ": ping\n\n"
-            await asyncio.sleep(2)
+            yield ": " + " " * 1024 + "\n\n"
+            await asyncio.sleep(1)
 
     response = StreamingHttpResponse(event_stream(), content_type="text/event-stream")
     response["Cache-Control"] = "no-cache"
