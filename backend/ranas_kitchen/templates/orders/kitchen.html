@@ -115,7 +115,7 @@
       <span><strong>Table {{ br.table_session.table.number }}</strong> requested the bill ({{ br.created_at|date:"H:i" }})</span>
       <div class="actions">
         <button class="status-btn btn-placed" onclick="generateBill({{ br.table_session_id }})">Generate bill</button>
-        <button class="status-btn btn-cancel" onclick="reopenOrdering({{ br.table_session_id }})">Reopen ordering</button>
+        <button class="status-btn btn-cancel" onclick="reopenOrdering({{ br.table_session_id }}, this)">Reopen ordering</button>
       </div>
     </div>
     {% endfor %}
@@ -245,7 +245,7 @@
         new Date(r.created_at).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) + ')</span>' +
         '<div class="actions">' +
         '<button class="status-btn btn-placed" onclick="generateBill(' + r.table_session_id + ')">Generate bill</button>' +
-        '<button class="status-btn btn-cancel" onclick="reopenOrdering(' + r.table_session_id + ')">Reopen ordering</button>' +
+        '<button class="status-btn btn-cancel" onclick="reopenOrdering(' + r.table_session_id + ', this)">Reopen ordering</button>' +
         '</div></div>';
     }).join('');
   }
@@ -429,13 +429,25 @@
   }
   window.generateBill = generateBill;
 
-  function reopenOrdering(sessionId) {
+  function reopenOrdering(sessionId, btn) {
+    if (btn) btn.disabled = true;
     fetch('/api/v1/counter/sessions/' + sessionId + '/reopen/', {
       method: 'POST',
       headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') || ''}
     }).then(function (r) {
-      if (!r.ok) alert('Could not reopen ordering.');
-    }).catch(function () { alert('Network error.'); });
+      if (r.ok) {
+        var card = btn && btn.closest ? btn.closest('.alert-card') : null;
+        if (card) card.remove();
+        return;
+      }
+      if (btn) btn.disabled = false;
+      return r.json().catch(function () { return null; }).then(function (body) {
+        alert((body && body.error) || 'Could not reopen ordering.');
+      });
+    }).catch(function () {
+      if (btn) btn.disabled = false;
+      alert('Network error.');
+    });
   }
   window.reopenOrdering = reopenOrdering;
 

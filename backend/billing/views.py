@@ -5,6 +5,7 @@ from django.conf import settings
 from django.core.signing import BadSignature, SignatureExpired
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework import status
@@ -197,7 +198,7 @@ class CounterReopenSessionView(APIView):
 
         BillRequest.objects.filter(
             table_session=session, status=BillRequest.STATUS_OPEN
-        ).update(status=BillRequest.STATUS_CANCELLED)
+        ).update(status=BillRequest.STATUS_CANCELLED, updated_at=timezone.now())
         return Response({"status": "reopened"})
 
 
