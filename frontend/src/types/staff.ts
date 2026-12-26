@@ -122,3 +122,12 @@ export type AdminBanner = {
   state: "draft" | "scheduled" | "live" | "expired";
   created_at: string;
 };
+
+export type AdminTableQr = {
+  id: number;
+  number: number;
+  label: string;
+  active: boolean;
+  qr_url: string;
+  qr_data_url: string;
+};

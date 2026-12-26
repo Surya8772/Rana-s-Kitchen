@@ -21,5 +21,8 @@ build/
 qr_sheets/
 staticfiles/
 media/
+!backend/media/
+backend/media/*
+!backend/media/food/
 coverage/
 .turbo/

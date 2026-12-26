@@ -18,6 +18,7 @@ import { AdminMenuPage } from "./pages/AdminMenu";
 import { AdminBannersPage } from "./pages/AdminBanners";
 import { AdminSettingsPage } from "./pages/AdminSettings";
 import { AdminStaffPage } from "./pages/AdminStaff";
+import { AdminQrsPage } from "./pages/AdminQrs";
 import { TableBadge } from "./components/TableBadge";
 import { Logo } from "./components/Logo";
 import { useTableStore } from "./store/table";
@@ -83,6 +84,7 @@ export default function App() {
             <Route path="banners" element={<AdminBannersPage />} />
             <Route path="settings" element={<AdminSettingsPage />} />
             <Route path="staff" element={<AdminStaffPage />} />
+            <Route path="qrs" element={<AdminQrsPage />} />
           </Route>
           <Route
             path="/"

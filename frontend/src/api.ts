@@ -9,6 +9,7 @@ import type {
   AdminMenuItem,
   AdminOffer,
   AdminSettings,
+  AdminTableQr,
   AnalyticsPeriod,
   DashboardAnalytics,
   HistoryKind,
@@ -19,6 +20,13 @@ import type {
 } from "./types/staff";
 
 export const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) || "/api";
+export const BACKEND_ORIGIN = API_BASE.replace(/\/api\/?$/, "");
+
+export function resolveBackendUrl(url: string | null | undefined): string {
+  if (!url) return "";
+  if (/^https?:\/\//i.test(url)) return url;
+  return `${BACKEND_ORIGIN}${url.startsWith("/") ? "" : "/"}${url}`;
+}
 
 let csrfToken = "";
 let csrfPromise: Promise<string> | null = null;
@@ -279,6 +287,7 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     }),
+  getAdminTableQrs: () => request<AdminTableQr[]>("/v1/admin/tables/qrs/"),
 };
 
 export function formatPrice(paise: number | null | undefined): string {

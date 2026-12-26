@@ -1,3 +1,7 @@
+import base64
+from io import BytesIO
+
+import qrcode
 from django.conf import settings
 from rest_framework import status
 from rest_framework.response import Response
@@ -5,6 +9,8 @@ from rest_framework.views import APIView
 from rest_framework.throttling import AnonRateThrottle
 
 from restaurant.models import RestaurantSettings
+from staff.models import StaffProfile
+from staff.permissions import has_staff_role
 
 from .models import Table, TableSession
 from .serializers import TableSessionSerializer
@@ -139,3 +145,34 @@ class SessionCloseView(APIView):
             samesite=settings.SESSION_COOKIE_SAMESITE,
         )
         return response
+
+
+class AdminTableQrsView(APIView):
+    """Owner-only: list tables with their QR URLs and base64 PNG QR images."""
+
+    def get(self, request):
+        if not has_staff_role(request.user, StaffProfile.ROLE_OWNER):
+            return Response(
+                {"error": "Owner access required."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        tables = Table.objects.all().order_by("number")
+        payload = []
+        for table in tables:
+            qr_url = f"{settings.SITE_URL}/t/{table.qr_token}"
+            img = qrcode.make(qr_url)
+            buf = BytesIO()
+            img.save(buf, format="PNG")
+            qr_data_url = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+            payload.append(
+                {
+                    "id": table.id,
+                    "number": table.number,
+                    "label": table.label,
+                    "active": table.active,
+                    "qr_url": qr_url,
+                    "qr_data_url": qr_data_url,
+                }
+            )
+        return Response(payload)

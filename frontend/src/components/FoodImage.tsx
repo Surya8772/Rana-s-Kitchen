@@ -1,3 +1,4 @@
+import { resolveBackendUrl } from "../api";
 import type { MenuItem } from "../types/menu";
 
 type FoodImageProps = {
@@ -20,7 +21,7 @@ export function FoodImage({
   height = 800,
 }: FoodImageProps) {
   const slug = item.slug;
-  const uploadedUrl = item.image_url;
+  const uploadedUrl = resolveBackendUrl(item.image_url);
   const src = uploadedUrl || `/food/${slug}.webp`;
   const srcSet = uploadedUrl
     ? undefined

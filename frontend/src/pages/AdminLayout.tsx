@@ -112,6 +112,15 @@ export function AdminLayout() {
           >
             Kitchen &amp; Counter
           </a>
+          {isOwner && (
+            <Link
+              to="/dashboard/qrs"
+              className={`filter-chip ${location.pathname === "/dashboard/qrs" ? "active" : ""}`}
+              style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}
+            >
+              QRs
+            </Link>
+          )}
         </nav>
         <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 10 }}>
           <span style={{ fontSize: 13, color: "#6B5B4A" }}>

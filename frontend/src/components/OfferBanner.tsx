@@ -1,3 +1,5 @@
+import { resolveBackendUrl } from "../api";
+
 export type BannerTheme = "ink" | "leaf" | "turmeric" | "clay";
 
 const THEME_STYLES: Record<BannerTheme, { bg: string; text: string; sub: string; badgeBg: string; badgeText: string }> = {
@@ -63,7 +65,7 @@ export function OfferBanner({
       )}
       {imageUrl && (
         <img
-          src={imageUrl}
+          src={resolveBackendUrl(imageUrl)}
           alt={title}
           style={{ width: "100%", maxHeight: 160, objectFit: "cover", borderRadius: 10 }}
         />

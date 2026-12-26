@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { api, API_BASE, formatPrice } from "../api";
+import { api, API_BASE, formatPrice, resolveBackendUrl } from "../api";
 import { useT } from "../lib/i18n";
 import { Footer } from "../components/Footer";
 import { Header } from "../components/Header";
@@ -389,7 +389,9 @@ export function OrdersPage() {
               {(billState.ebill_url || lastEbillUrl) && (
                 <div style={{ marginTop: 10 }}>
                   <a
-                    href={billState.ebill_url || lastEbillUrl || "#"}
+                    href={resolveBackendUrl(billState.ebill_url || lastEbillUrl)}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="btn"
                     style={{ width: "100%", textDecoration: "none" }}
                   >
@@ -406,7 +408,9 @@ export function OrdersPage() {
                 Payment received — Thank you for dining with us.
               </p>
               <a
-                href={lastEbillUrl}
+                href={resolveBackendUrl(lastEbillUrl)}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="btn"
                 style={{ textDecoration: "none" }}
               >
