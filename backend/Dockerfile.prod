@@ -9,9 +9,19 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 RUN apt-get update && apt-get install -y --no-install-recommends libpq5 && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
-RUN pip install --upgrade pip && pip install -r requirements.txt
+RUN pip install --only-binary :all: -r requirements.txt
 
-COPY . .
+COPY manage.py ./
+COPY ranas_kitchen/ ./ranas_kitchen/
+COPY restaurant/ ./restaurant/
+COPY menu/ ./menu/
+COPY tables/ ./tables/
+COPY orders/ ./orders/
+COPY billing/ ./billing/
+COPY staff/ ./staff/
+COPY offers/ ./offers/
+COPY static/ ./static/
+COPY media/food/ ./media/food/
 
 RUN DJANGO_SECRET_KEY=build-placeholder DATABASE_URL=sqlite:///:memory: python manage.py collectstatic --noinput \
     && adduser --disabled-password --gecos "" appuser \

@@ -61,7 +61,7 @@ export function TableEntry() {
       }
     };
 
-    validateAndJoin();
+    void validateAndJoin();
     return () => {
       cancelled = true;
     };
