@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { MenuItem } from "../types/menu";
 import { formatPrice } from "../api";
 import { useCartStore } from "../store/cart";
@@ -12,6 +13,28 @@ export function ItemSheet({ item, onClose }: ItemSheetProps) {
   const qty = lineQuantity(item.id);
   const note = lineNote(item.id);
   const isOpen = qty > 0;
+  const [draftNote, setDraftNote] = useState("");
+
+  useEffect(() => {
+    setDraftNote("");
+  }, [item.id]);
+
+  const displayNote = isOpen ? note : draftNote;
+
+  function handleNoteChange(value: string) {
+    if (isOpen) {
+      setNote(item.id, value);
+    } else {
+      setDraftNote(value.slice(0, 200));
+    }
+  }
+
+  function handleAdd() {
+    addItem(item.id);
+    if (draftNote.trim()) {
+      setNote(item.id, draftNote);
+    }
+  }
 
   // The sheet is mounted only while an item is selected (see Menu); cart state
   // switches the buttons, not the sheet's visibility.
@@ -49,9 +72,9 @@ export function ItemSheet({ item, onClose }: ItemSheetProps) {
               className="item-note"
               placeholder="e.g. less spicy"
               maxLength={200}
-              value={note}
-              disabled={!isOpen}
-              onChange={(e) => setNote(item.id, e.target.value)}
+              value={displayNote}
+              disabled={!item.is_available}
+              onChange={(e) => handleNoteChange(e.target.value)}
               style={{ width: "100%", padding: 10, border: "1px solid #E7D9C0", borderRadius: 8, fontFamily: "inherit", fontSize: 14, resize: "vertical" }}
             />
           </div>
@@ -74,7 +97,7 @@ export function ItemSheet({ item, onClose }: ItemSheetProps) {
                 <button
                   type="button"
                   className="btn accent"
-                  onClick={() => addItem(item.id)}
+                  onClick={handleAdd}
                   disabled={!item.is_available}
                   style={{ width: "auto", padding: "0 20px", fontSize: 16 }}
                 >

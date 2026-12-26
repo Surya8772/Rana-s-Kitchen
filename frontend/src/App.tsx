@@ -19,7 +19,6 @@ import { AdminBannersPage } from "./pages/AdminBanners";
 import { AdminSettingsPage } from "./pages/AdminSettings";
 import { AdminStaffPage } from "./pages/AdminStaff";
 import { AdminQrsPage } from "./pages/AdminQrs";
-import { TableBadge } from "./components/TableBadge";
 import { Logo } from "./components/Logo";
 import { useTableStore } from "./store/table";
 
@@ -53,7 +52,6 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <Router>
-        <TableBadge />
         <Routes>
           <Route path="/t/:token" element={<TableEntry />} />
           <Route

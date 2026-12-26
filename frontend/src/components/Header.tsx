@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { api } from "../api";
 import { useLangStore, useT } from "../lib/i18n";
 import { Logo } from "./Logo";
+import { TableBadge } from "./TableBadge";
 import { useTableStore } from "../store/table";
 
 export function Header() {
@@ -36,19 +37,22 @@ export function Header() {
   return (
     <header className="header">
       <div className="header-inner">
-        <div
-          className="brand"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
-            fontSize: 17,
-            whiteSpace: "nowrap",
-          }}
-        >
-          <Logo size={24} />
-          {name}
-          <span className="veg-mark" aria-label="Pure veg" />
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <div
+            className="brand"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              fontSize: 17,
+              whiteSpace: "nowrap",
+            }}
+          >
+            <Logo size={24} />
+            {name}
+            <span className="veg-mark" aria-label="Pure veg" />
+          </div>
+          <TableBadge />
         </div>
         {tableNumber && (
           <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 6 }}>

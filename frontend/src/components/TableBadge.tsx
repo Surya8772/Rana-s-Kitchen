@@ -9,24 +9,21 @@ export function TableBadge() {
   if (!tableNumber) return null;
 
   return (
-    <div
+    <span
       className="table-badge"
       style={{
-        position: "fixed",
-        bottom: 20,
-        left: 16,
-        zIndex: 55,
+        display: "inline-flex",
+        alignItems: "center",
+        whiteSpace: "nowrap",
         backgroundColor: "#2A1F17",
         color: "#FAF3E8",
-        padding: "8px 14px",
-        borderRadius: 20,
-        fontSize: 13,
+        padding: "3px 10px",
+        borderRadius: 999,
+        fontSize: 12,
         fontWeight: 600,
-        border: "1px solid #E7D9C0",
-        boxShadow: "0 2px 8px rgba(42, 31, 23, 0.16)",
       }}
     >
       {tableLabel ? `${tableLabel}` : `Table ${tableNumber}`}
-    </div>
+    </span>
   );
 }
