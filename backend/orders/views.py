@@ -1,4 +1,4 @@
-from django.db import IntegrityError, transaction, models
+from django.db import IntegrityError, close_old_connections, transaction, models
 from django.http import StreamingHttpResponse, HttpResponseForbidden
 from django.shortcuts import redirect, render, get_object_or_404
 from django.utils import timezone
@@ -7,7 +7,6 @@ from asgiref.sync import sync_to_async
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET
 import json
-import time
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
@@ -140,48 +139,63 @@ def order_stream(request):
     state = {"sig": None, "paid": None, "sent": False}
 
     def poll():
-        agg = Order.objects.aggregate(m=models.Max("updated_at"))
-        alert_agg = (
-            WaiterCall.objects.filter(status=WaiterCall.STATUS_OPEN).aggregate(
-                m=models.Max("id"), c=models.Count("id")
-            )
-            if is_staff else {"m": None, "c": 0}
-        )
-        bill_req_agg = BillRequest.objects.aggregate(
-            m=models.Max("updated_at"), c=models.Count("id")
-        )
-        bill_agg = Bill.objects.aggregate(
-            m=models.Max("id"), c=models.Count("id"),
-            paid=models.Count("id", filter=models.Q(status=Bill.STATUS_PAID)),
-        )
-        sig = (agg["m"], alert_agg["m"], alert_agg["c"],
-               bill_req_agg["m"], bill_req_agg["c"],
-               bill_agg["m"], bill_agg["c"], bill_agg["paid"])
-        if state["sent"] and sig == state["sig"]:
-            return None
-        paid_increased = state["paid"] is not None and bill_agg["paid"] > state["paid"]
-        kind = "init" if not state["sent"] else "update"
-        state["sig"] = sig
-        state["paid"] = bill_agg["paid"]
-        state["sent"] = True
-        payload = {"type": kind, "orders": _orders_payload(is_staff, session)}
-        if is_staff:
-            payload["alerts"] = _alerts_payload()
-            payload["bill_requests"] = _bill_requests_payload()
-            payload["unpaid_bills"] = _unpaid_bills_payload()
-            if paid_increased:
-                latest_paid = (
-                    Bill.objects.filter(status=Bill.STATUS_PAID)
-                    .select_related("table_session__table")
-                    .order_by("-id").first()
+        try:
+            if is_staff:
+                agg = Order.objects.aggregate(m=models.Max("updated_at"))
+                alert_agg = WaiterCall.objects.filter(status=WaiterCall.STATUS_OPEN).aggregate(
+                    m=models.Max("id"), c=models.Count("id")
                 )
-                if latest_paid:
-                    payload["paid_event"] = {
-                        "invoice_number": latest_paid.invoice_number,
-                        "table_number": latest_paid.table_session.table.number,
-                        "total_paise": latest_paid.total_paise,
-                    }
-        return payload
+                bill_req_agg = BillRequest.objects.aggregate(
+                    m=models.Max("updated_at"), c=models.Count("id")
+                )
+                bill_agg = Bill.objects.aggregate(
+                    m=models.Max("id"),
+                    c=models.Count("id"),
+                    paid=models.Count("id", filter=models.Q(status=Bill.STATUS_PAID)),
+                )
+            else:
+                agg = Order.objects.filter(table_session=session).aggregate(
+                    m=models.Max("updated_at")
+                )
+                alert_agg = {"m": None, "c": 0}
+                bill_req_agg = BillRequest.objects.filter(table_session=session).aggregate(
+                    m=models.Max("updated_at"), c=models.Count("id")
+                )
+                bill_agg = Bill.objects.filter(table_session=session).aggregate(
+                    m=models.Max("id"),
+                    c=models.Count("id"),
+                    paid=models.Count("id", filter=models.Q(status=Bill.STATUS_PAID)),
+                )
+            sig = (agg["m"], alert_agg["m"], alert_agg["c"],
+                   bill_req_agg["m"], bill_req_agg["c"],
+                   bill_agg["m"], bill_agg["c"], bill_agg["paid"])
+            if state["sent"] and sig == state["sig"]:
+                return None
+            paid_increased = state["paid"] is not None and bill_agg["paid"] > state["paid"]
+            kind = "init" if not state["sent"] else "update"
+            state["sig"] = sig
+            state["paid"] = bill_agg["paid"]
+            state["sent"] = True
+            payload = {"type": kind, "orders": _orders_payload(is_staff, session)}
+            if is_staff:
+                payload["alerts"] = _alerts_payload()
+                payload["bill_requests"] = _bill_requests_payload()
+                payload["unpaid_bills"] = _unpaid_bills_payload()
+                if paid_increased:
+                    latest_paid = (
+                        Bill.objects.filter(status=Bill.STATUS_PAID)
+                        .select_related("table_session__table")
+                        .order_by("-id").first()
+                    )
+                    if latest_paid:
+                        payload["paid_event"] = {
+                            "invoice_number": latest_paid.invoice_number,
+                            "table_number": latest_paid.table_session.table.number,
+                            "total_paise": latest_paid.total_paise,
+                        }
+            return payload
+        finally:
+            close_old_connections()
 
     async def event_stream():
         yield ": " + " " * 2048 + "\n\n"
@@ -407,7 +421,8 @@ class OrderListCreateView(APIView):
         order_note = str(request.data.get("note") or "").strip()[:500]
 
         menu_items = {
-            item.id: item for item in MenuItem.objects.filter(id__in=quantities)
+            item.id: item
+            for item in MenuItem.objects.select_related("category").filter(id__in=quantities)
         }
         missing = sorted(set(quantities) - set(menu_items))
         if missing:
@@ -463,6 +478,11 @@ class OrderListCreateView(APIView):
             return Response(OrderSerializer(existing).data, status=status.HTTP_200_OK)
 
         session.touch()
+        order = (
+            Order.objects.select_related("table_session__table")
+            .prefetch_related("items", "events__actor")
+            .get(pk=order.pk)
+        )
         return Response(OrderSerializer(order).data, status=status.HTTP_201_CREATED)
 
 

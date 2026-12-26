@@ -66,8 +66,12 @@ export function OrdersPage() {
     es.onmessage = (ev) => {
       try {
         const data = JSON.parse(ev.data);
-        if (data.type === "init" || data.type === "update") {
-          queryClient.invalidateQueries({ queryKey: ["orders"] });
+        if (data.type === "update") {
+          if (Array.isArray(data.orders)) {
+            queryClient.setQueryData(["orders"], data.orders);
+          } else {
+            queryClient.invalidateQueries({ queryKey: ["orders"] });
+          }
           queryClient.invalidateQueries({ queryKey: ["bill"] });
         }
       } catch {

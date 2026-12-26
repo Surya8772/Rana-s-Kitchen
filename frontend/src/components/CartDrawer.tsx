@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { MenuItem } from "../types/menu";
+import type { Order } from "../types/order";
 import { api, formatPrice, queryClient } from "../api";
 import { newIdempotencyKey } from "../lib/idempotency";
 import { useCartStore } from "../store/cart";
@@ -42,9 +43,11 @@ export function CartDrawer({
     const key = pendingKey.current ?? newIdempotencyKey();
     pendingKey.current = key;
     try {
-      await api.placeOrder(lines, key, orderNote.trim());
+      const created = await api.placeOrder(lines, key, orderNote.trim());
       pendingKey.current = null;
-      await queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.setQueryData<Order[]>(["orders"], (old) =>
+        old ? [created, ...old.filter((o) => o.id !== created.id)] : [created]
+      );
       setOrderNote("");
       clear();
       onClose();
