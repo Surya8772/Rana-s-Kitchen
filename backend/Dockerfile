@@ -8,8 +8,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 RUN apt-get update && apt-get install -y --no-install-recommends libpq5 && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
-RUN pip install --only-binary :all: -r requirements.txt
+COPY requirements.lock .
+RUN pip install --only-binary :all: --require-hashes -r requirements.lock
 
 COPY manage.py ./
 COPY ranas_kitchen/ ./ranas_kitchen/
