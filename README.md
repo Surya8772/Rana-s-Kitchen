@@ -2,6 +2,8 @@
 
 A complete, mobile-first QR dine-in ordering, kitchen display, billing, Razorpay/counter payment, WhatsApp e-bill, and owner admin system for **RANA's Kitchen - A Pure Veg Family Restaurant** (Okni, Hazaribagh, Jharkhand).
 
+**Live Demo (Admin Dashboard):** https://rana-s-kitchen.pages.dev/dashboard
+
 ---
 
 ## What This Project Does
