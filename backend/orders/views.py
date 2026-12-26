@@ -1,9 +1,9 @@
 from django.db import IntegrityError, transaction, models
 from django.http import StreamingHttpResponse, HttpResponseForbidden
 from django.shortcuts import redirect, render, get_object_or_404
-from django.utils import asyncio
-import time
-from asgiref.sync import sync_to_asynczone
+from django.utils import timezone
+import asyncio
+from asgiref.sync import sync_to_async
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET
 import json
