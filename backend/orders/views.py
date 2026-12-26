@@ -143,6 +143,7 @@ def order_stream(request):
         return HttpResponseForbidden("Staff or table session required")
 
     def event_stream():
+        yield ": " + " " * 2048 + "\n\n"
         last_max = None
         last_alert_id = None
         last_bill_sig = None
@@ -216,6 +217,7 @@ def order_stream(request):
                                 "total_paise": latest_paid.total_paise,
                             }
                 yield f"data: {json.dumps(payload)}\n\n"
+            yield ": ping\n\n"
             time.sleep(3)
 
     response = StreamingHttpResponse(event_stream(), content_type="text/event-stream")
