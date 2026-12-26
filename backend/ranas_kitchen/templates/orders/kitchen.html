@@ -399,6 +399,9 @@
       if (!reason || !reason.trim()) return;
       payload.reason = reason.trim();
     }
+    var list = window._lastOrders || [];
+    var ord = list.find(function (o) { return o.id === orderId; });
+    if (ord) { ord.status = newStatus; render(list); }
     queuedFetch('/api/v1/orders/' + orderId + '/status/', payload).then(function (r) {
       if (r && !r.ok) alert('Could not update status.');
     });
