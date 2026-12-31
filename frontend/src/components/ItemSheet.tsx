@@ -155,7 +155,7 @@ export function ItemSheet({ item, onClose, onViewCart, embedded = false }: ItemS
                     whiteSpace: "nowrap",
                   }}
                 >
-                  Place order · {formatPrice(item.price_paise * qty)}
+                  View cart · {formatPrice(item.price_paise * qty)}
                 </button>
               )}
             </>

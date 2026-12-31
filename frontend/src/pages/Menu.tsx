@@ -229,11 +229,15 @@ export function MenuPage() {
         </main>
         <Footer />
         <CartBar totalPaise={subtotal} onOpen={() => setCartOpen(true)} />
-        <CartDrawer
-          open={cartOpen}
-          itemsById={itemsById}
-          onClose={() => setCartOpen(false)}
-        />
+        {typeof document !== "undefined" &&
+          createPortal(
+            <CartDrawer
+              open={cartOpen}
+              itemsById={itemsById}
+              onClose={() => setCartOpen(false)}
+            />,
+            document.body
+          )}
         {typeof document !== "undefined" &&
           createPortal(
             <AnimatePresence>
