@@ -4,8 +4,8 @@ import type { MenuItem } from "../types/menu";
 type FoodImageProps = {
   item: MenuItem;
   className?: string;
-  width?: number;
-  height?: number;
+  width?: number | string;
+  height?: number | string;
 };
 
 /**

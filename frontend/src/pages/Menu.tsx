@@ -239,12 +239,12 @@ export function MenuPage() {
               style={{
                 position: "fixed",
                 inset: 0,
-                zIndex: 40,
+                zIndex: 70,
                 backgroundColor: "rgba(42, 31, 23, 0.35)",
                 display: "flex",
                 alignItems: "flex-end",
                 justifyContent: "center",
-                paddingBottom: 40,
+                paddingBottom: 0,
               }}
             >
               <motion.div
@@ -256,10 +256,12 @@ export function MenuPage() {
                   backgroundColor: "#FFFFFF",
                   borderRadius: "16px 16px 0 0",
                   width: "100%",
+                  maxWidth: 520,
+                  boxShadow: "0 -4px 24px rgba(42, 31, 23, 0.16)",
                 }}
               >
-                <ScrollButtons direction="vertical" step={220} viewportStyle={{ maxHeight: "80vh" }}>
-                  <ItemSheet item={openItem} onClose={() => setOpenItem(null)} />
+                <ScrollButtons direction="vertical" step={220} viewportStyle={{ maxHeight: "82vh" }}>
+                  <ItemSheet item={openItem} embedded onClose={() => setOpenItem(null)} />
                 </ScrollButtons>
               </motion.div>
             </motion.div>
