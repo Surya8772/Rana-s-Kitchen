@@ -271,7 +271,12 @@ export function MenuPage() {
                     }}
                   >
                     <ScrollButtons direction="vertical" step={220} viewportStyle={{ maxHeight: "82vh" }}>
-                      <ItemSheet item={openItem} embedded onClose={() => setOpenItem(null)} />
+                      <ItemSheet
+                        item={openItem}
+                        embedded
+                        onClose={() => setOpenItem(null)}
+                        onViewCart={() => setCartOpen(true)}
+                      />
                     </ScrollButtons>
                   </motion.div>
                 </motion.div>

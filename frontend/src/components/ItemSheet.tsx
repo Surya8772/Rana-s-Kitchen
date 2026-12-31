@@ -10,6 +10,8 @@ import { useHaptic } from "../hooks/useHaptic";
 type ItemSheetProps = {
   item: MenuItem;
   onClose: () => void;
+  /** Optional callback to open the CartDrawer straight from the sheet. */
+  onViewCart?: () => void;
   /** When true, renders the panel in normal document flow inside an external modal wrapper. */
   embedded?: boolean;
 };
@@ -21,7 +23,7 @@ type ItemSheetProps = {
  *  - Button to Progress: Add button pulses then resets
  *  - Haptic Detents: vibrate on add/quantity change
  */
-export function ItemSheet({ item, onClose, embedded = false }: ItemSheetProps) {
+export function ItemSheet({ item, onClose, onViewCart, embedded = false }: ItemSheetProps) {
   const { lineQuantity, lineNote, addItem, setQuantity, setNote } = useCartStore();
   const qty = lineQuantity(item.id);
   const note = lineNote(item.id);
@@ -81,6 +83,11 @@ export function ItemSheet({ item, onClose, embedded = false }: ItemSheetProps) {
         className="item-sheet-close"
         onClick={onClose}
         aria-label="Close item details"
+        style={{
+          zIndex: 5,
+          backgroundColor: "rgba(255, 255, 255, 0.95)",
+          boxShadow: "0 2px 8px rgba(42, 31, 23, 0.16)",
+        }}
       >
         ×
       </button>
@@ -117,16 +124,40 @@ export function ItemSheet({ item, onClose, embedded = false }: ItemSheetProps) {
             style={{ width: "100%", padding: 10, border: "1px solid #E7D9C0", borderRadius: 8, fontFamily: "inherit", fontSize: 14, resize: "vertical" }}
           />
         </div>
-        <div className="item-sheet-actions" style={{ display: "flex", gap: 10 }}>
+        <div className="item-sheet-actions" style={{ display: "flex", alignItems: "center", gap: 10 }}>
           {isOpen ? (
             <>
               <button type="button" className="btn" onClick={() => handleQtyChange(-1)} disabled={qty <= 1}>
                 −
               </button>
-              <NumberRoll value={qty} className="tabular-nums" />
+              <NumberRoll
+                value={qty}
+                className="tabular-nums"
+                style={{ minWidth: 24, textAlign: "center", fontWeight: 600 }}
+              />
               <button type="button" className="btn accent" onClick={() => { addItem(item.id); haptic(8); }}>
                 +
               </button>
+              {onViewCart && (
+                <button
+                  type="button"
+                  className="btn accent"
+                  onClick={() => {
+                    haptic(10);
+                    onClose();
+                    onViewCart();
+                  }}
+                  style={{
+                    flex: 1,
+                    width: "auto",
+                    padding: "0 16px",
+                    fontSize: 15,
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  Place order · {formatPrice(item.price_paise * qty)}
+                </button>
+              )}
             </>
           ) : (
             <>
