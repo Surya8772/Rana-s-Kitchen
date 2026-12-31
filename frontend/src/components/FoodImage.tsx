@@ -6,6 +6,7 @@ type FoodImageProps = {
   className?: string;
   width?: number | string;
   height?: number | string;
+  borderRadius?: number | string;
 };
 
 /**
@@ -19,6 +20,7 @@ export function FoodImage({
   className = "",
   width = 800,
   height = 800,
+  borderRadius = 12,
 }: FoodImageProps) {
   const slug = item.slug;
   const uploadedUrl = resolveBackendUrl(item.image_url);
@@ -35,7 +37,7 @@ export function FoodImage({
         position: "relative",
         width,
         height,
-        borderRadius: 12,
+        borderRadius,
         overflow: "hidden",
         backgroundColor: "#F5EBD6",
         display: "flex",

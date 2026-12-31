@@ -82,13 +82,18 @@ export function CardTilt({
   );
 
   if (prefersReducedMotion) {
-    return <div className={className}>{children}</div>;
+    return (
+      <div className={className} style={{ height: "100%" }}>
+        {children}
+      </div>
+    );
   }
 
   return (
     <motion.div
       className={className}
       style={{
+        height: "100%",
         rotateX,
         rotateY,
         perspective: 600,

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import type { MenuCategory, MenuItem } from "../types/menu";
 import { api } from "../api";
@@ -203,7 +204,14 @@ export function MenuPage() {
               activeSlug={activeCategory}
               onSelect={setActiveCategory}
             />
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16 }}>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+                gap: 16,
+                alignItems: "stretch",
+              }}
+            >
               {visibleItems.map((item) => (
                 <MenuItemCard
                   key={item.id}
@@ -226,47 +234,51 @@ export function MenuPage() {
           itemsById={itemsById}
           onClose={() => setCartOpen(false)}
         />
-        <AnimatePresence>
-          {openItem && (
-            <motion.div
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              variants={sheetVariants}
-              onClick={(e) => {
-                if (e.target === e.currentTarget) setOpenItem(null);
-              }}
-              style={{
-                position: "fixed",
-                inset: 0,
-                zIndex: 70,
-                backgroundColor: "rgba(42, 31, 23, 0.35)",
-                display: "flex",
-                alignItems: "flex-end",
-                justifyContent: "center",
-                paddingBottom: 0,
-              }}
-            >
-              <motion.div
-                initial={{ opacity: 0, y: 40 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 40 }}
-                transition={{ duration: 0.2 }}
-                style={{
-                  backgroundColor: "#FFFFFF",
-                  borderRadius: "16px 16px 0 0",
-                  width: "100%",
-                  maxWidth: 520,
-                  boxShadow: "0 -4px 24px rgba(42, 31, 23, 0.16)",
-                }}
-              >
-                <ScrollButtons direction="vertical" step={220} viewportStyle={{ maxHeight: "82vh" }}>
-                  <ItemSheet item={openItem} embedded onClose={() => setOpenItem(null)} />
-                </ScrollButtons>
-              </motion.div>
-            </motion.div>
+        {typeof document !== "undefined" &&
+          createPortal(
+            <AnimatePresence>
+              {openItem && (
+                <motion.div
+                  initial="hidden"
+                  animate="visible"
+                  exit="exit"
+                  variants={sheetVariants}
+                  onClick={(e) => {
+                    if (e.target === e.currentTarget) setOpenItem(null);
+                  }}
+                  style={{
+                    position: "fixed",
+                    inset: 0,
+                    zIndex: 70,
+                    backgroundColor: "rgba(42, 31, 23, 0.45)",
+                    display: "flex",
+                    alignItems: "flex-end",
+                    justifyContent: "center",
+                    paddingBottom: 0,
+                  }}
+                >
+                  <motion.div
+                    initial={{ opacity: 0, y: 40 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 40 }}
+                    transition={{ duration: 0.2 }}
+                    style={{
+                      backgroundColor: "#FFFFFF",
+                      borderRadius: "16px 16px 0 0",
+                      width: "100%",
+                      maxWidth: 520,
+                      boxShadow: "0 -4px 24px rgba(42, 31, 23, 0.16)",
+                    }}
+                  >
+                    <ScrollButtons direction="vertical" step={220} viewportStyle={{ maxHeight: "82vh" }}>
+                      <ItemSheet item={openItem} embedded onClose={() => setOpenItem(null)} />
+                    </ScrollButtons>
+                  </motion.div>
+                </motion.div>
+              )}
+            </AnimatePresence>,
+            document.body
           )}
-        </AnimatePresence>
       </motion.div>
     </div>
   );
