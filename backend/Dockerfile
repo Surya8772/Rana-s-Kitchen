@@ -20,6 +20,7 @@ COPY orders/ ./orders/
 COPY billing/ ./billing/
 COPY staff/ ./staff/
 COPY offers/ ./offers/
+COPY reviews/ ./reviews/
 COPY static/ ./static/
 COPY media/food/ ./media/food/
 
