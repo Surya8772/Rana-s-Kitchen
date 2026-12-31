@@ -3,6 +3,7 @@ import type { Bill, CurrentBillResponse, BillRequest } from "./types/billing";
 import type { MenuCategory } from "./types/menu";
 import type { Order } from "./types/order";
 import type { Restaurant } from "./types/restaurant";
+import type { Review, ReviewsResponse } from "./types/review";
 import type {
   AdminBanner,
   AdminMenuCategory,
@@ -259,6 +260,13 @@ export const api = {
       method: "POST",
     }),
   getLiveBanners: () => request<AdminBanner[]>("/v1/banners/"),
+  getReviews: () => request<ReviewsResponse>("/v1/reviews/"),
+  submitReview: (payload: { rating: number; comment: string; customer_name?: string }) =>
+    request<Review>("/v1/reviews/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
   getAdminBanners: () => request<AdminBanner[]>("/v1/admin/banners/"),
   createAdminBanner: (payload: Partial<AdminBanner>) =>
     request<AdminBanner>("/v1/admin/banners/", {

@@ -13,6 +13,9 @@ import { CartBar } from "../components/CartBar";
 import { Hero3D } from "../components/Hero3D";
 import { PopularDishes } from "../components/PopularDishes";
 import { OfferBanner } from "../components/OfferBanner";
+import { MenuItemSkeleton } from "../components/SkeletonBlock";
+import { ToggleSquash } from "../components/ToggleSquash";
+import { ScrollButtons } from "../components/ScrollButtons";
 import { useQuery } from "@tanstack/react-query";
 import { useT } from "../lib/i18n";
 import { useCartStore } from "../store/cart";
@@ -61,8 +64,11 @@ export function MenuPage() {
         <Header />
         <main className="main">
           <div className="container">
-            <div className="state">
-              <div className="state-title">Loading menu</div>
+            {/* Skeleton Handoff */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16, paddingTop: 24 }}>
+              {Array.from({ length: 8 }).map((_, i) => (
+                <MenuItemSkeleton key={i} />
+              ))}
             </div>
           </div>
         </main>
@@ -177,23 +183,20 @@ export function MenuPage() {
               {t("menu")}
             </h1>
             <MenuSearch value={search} onChange={setSearch} />
-            <div style={{ display: "flex", gap: 10, marginBottom: 18, flexWrap: "wrap" }}>
-              <button
-                type="button"
-                className={`filter-chip ${showJain ? "active" : ""}`}
-                onClick={() => setShowJain(!showJain)}
-                aria-pressed={showJain}
-              >
-                {t("jainFriendly")}
-              </button>
-              <button
-                type="button"
-                className={`filter-chip ${spiceMax != null ? "active" : ""}`}
-                onClick={() => setSpiceMax(spiceMax == null ? 1 : null)}
-                aria-pressed={spiceMax != null}
-              >
-                {t("mildOnly")}
-              </button>
+            {/* Toggle Squash – Jain and Mild filters use spring toggle */}
+            <div style={{ display: "flex", gap: 16, marginBottom: 18, flexWrap: "wrap", alignItems: "center" }}>
+              <ToggleSquash
+                checked={showJain}
+                onChange={setShowJain}
+                label={t("jainFriendly")}
+                id="jain-toggle"
+              />
+              <ToggleSquash
+                checked={spiceMax != null}
+                onChange={(v) => setSpiceMax(v ? 1 : null)}
+                label={t("mildOnly")}
+                id="mild-toggle"
+              />
             </div>
             <CategoryTabs
               categories={categories}
@@ -253,11 +256,11 @@ export function MenuPage() {
                   backgroundColor: "#FFFFFF",
                   borderRadius: "16px 16px 0 0",
                   width: "100%",
-                  maxHeight: "80vh",
-                  overflowY: "auto",
                 }}
               >
-                <ItemSheet item={openItem} onClose={() => setOpenItem(null)} />
+                <ScrollButtons direction="vertical" step={220} viewportStyle={{ maxHeight: "80vh" }}>
+                  <ItemSheet item={openItem} onClose={() => setOpenItem(null)} />
+                </ScrollButtons>
               </motion.div>
             </motion.div>
           )}

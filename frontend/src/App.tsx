@@ -4,11 +4,14 @@ import {
   Routes,
   Route,
   Navigate,
+  useLocation,
 } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { api, queryClient } from "./api";
 import { MenuPage } from "./pages/Menu";
 import { OrdersPage } from "./pages/Orders";
+import { ReviewsPage } from "./pages/Reviews";
 import { TableEntry } from "./pages/TableEntry";
 import { StaffLoginPage } from "./pages/StaffLogin";
 import { AdminLayout } from "./pages/AdminLayout";
@@ -22,11 +25,81 @@ import { AdminQrsPage } from "./pages/AdminQrs";
 import { Logo } from "./components/Logo";
 import { useTableStore } from "./store/table";
 
+/** Stack Recede – page-level enter/exit variants */
+const pageVariants = {
+  initial: { opacity: 0, scale: 0.98 },
+  animate: { opacity: 1, scale: 1, transition: { duration: 0.22, ease: "easeOut" } },
+  exit:    { opacity: 0, scale: 0.96, transition: { duration: 0.18, ease: "easeIn" } },
+};
+
+/** Wraps a page component with the Stack Recede motion container */
+function PageTransition({ children }: { children: React.ReactNode }) {
+  return (
+    <motion.div
+      variants={pageVariants}
+      initial="initial"
+      animate="animate"
+      exit="exit"
+      style={{ willChange: "opacity, transform" }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/** Routes wrapped in AnimatePresence for Stack Recede transitions */
+function AppRoutes({ tableNumber }: { tableNumber: number | null }) {
+  const location = useLocation();
+  return (
+    <AnimatePresence mode="popLayout">
+      <Routes location={location} key={location.pathname}>
+        <Route path="/t/:token" element={<PageTransition><TableEntry /></PageTransition>} />
+        <Route
+          path="/menu"
+          element={
+            tableNumber ? (
+              <PageTransition><MenuPage /></PageTransition>
+            ) : (
+              <Navigate to="/" replace />
+            )
+          }
+        />
+        <Route
+          path="/orders"
+          element={
+            tableNumber ? (
+              <PageTransition><OrdersPage /></PageTransition>
+            ) : (
+              <Navigate to="/" replace />
+            )
+          }
+        />
+        <Route path="/reviews" element={<PageTransition><ReviewsPage /></PageTransition>} />
+        <Route path="/staff/login" element={<PageTransition><StaffLoginPage /></PageTransition>} />
+        <Route path="/dashboard" element={<AdminLayout />}>
+          <Route index element={<AdminAnalyticsPage />} />
+          <Route path="history" element={<AdminHistoryPage />} />
+          <Route path="menu" element={<AdminMenuPage />} />
+          <Route path="banners" element={<AdminBannersPage />} />
+          <Route path="settings" element={<AdminSettingsPage />} />
+          <Route path="staff" element={<AdminStaffPage />} />
+          <Route path="qrs" element={<AdminQrsPage />} />
+        </Route>
+        <Route
+          path="/"
+          element={
+            tableNumber ? <Navigate to="/menu" replace /> : <PageTransition><TableEntryPrompt /></PageTransition>
+          }
+        />
+      </Routes>
+    </AnimatePresence>
+  );
+}
+
 export default function App() {
   const tableNumber = useTableStore((state) => state.tableNumber);
   const [restoring, setRestoring] = useState(true);
 
-  // The session cookie survives a refresh, so rehydrate the table context from it.
   useEffect(() => {
     if (useTableStore.getState().tableNumber !== null) {
       setRestoring(false);
@@ -52,45 +125,7 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <Router>
-        <Routes>
-          <Route path="/t/:token" element={<TableEntry />} />
-          <Route
-            path="/menu"
-            element={
-              tableNumber ? (
-                <MenuPage />
-              ) : (
-                <Navigate to="/" replace />
-              )
-            }
-          />
-          <Route
-            path="/orders"
-            element={
-              tableNumber ? (
-                <OrdersPage />
-              ) : (
-                <Navigate to="/" replace />
-              )
-            }
-          />
-          <Route path="/staff/login" element={<StaffLoginPage />} />
-          <Route path="/dashboard" element={<AdminLayout />}>
-            <Route index element={<AdminAnalyticsPage />} />
-            <Route path="history" element={<AdminHistoryPage />} />
-            <Route path="menu" element={<AdminMenuPage />} />
-            <Route path="banners" element={<AdminBannersPage />} />
-            <Route path="settings" element={<AdminSettingsPage />} />
-            <Route path="staff" element={<AdminStaffPage />} />
-            <Route path="qrs" element={<AdminQrsPage />} />
-          </Route>
-          <Route
-            path="/"
-            element={
-              tableNumber ? <Navigate to="/menu" replace /> : <TableEntryPrompt />
-            }
-          />
-        </Routes>
+        <AppRoutes tableNumber={tableNumber} />
       </Router>
     </QueryClientProvider>
   );

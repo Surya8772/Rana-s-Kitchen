@@ -5,6 +5,7 @@ import { api } from "../api";
 import { useLangStore, useT } from "../lib/i18n";
 import { Logo } from "./Logo";
 import { TableBadge } from "./TableBadge";
+import { OriginAwareMenu, MenuAction } from "./OriginAwareMenu";
 import { useTableStore } from "../store/table";
 
 export function Header() {
@@ -70,21 +71,36 @@ export function Header() {
             >
               {lang === "en" ? "हिन्दी" : "EN"}
             </button>
-            <button
-              type="button"
-              className="btn"
-              onClick={handleCallWaiter}
-              disabled={calling}
-              style={{ padding: "0 10px", fontSize: 12 }}
+            {/* Origin-Aware Menu for waiter actions */}
+            <OriginAwareMenu
+              trigger={
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={calling}
+                  aria-label="Waiter actions"
+                  style={{ padding: "0 10px", fontSize: 12 }}
+                >
+                  {calling ? t("calling") : t("callWaiter")} ▾
+                </button>
+              }
+              align="right"
             >
-              {calling ? t("calling") : t("callWaiter")}
-            </button>
+              <MenuAction onClick={handleCallWaiter}>{t("callWaiter")}</MenuAction>
+            </OriginAwareMenu>
             <Link
               to="/orders"
               className="btn"
               style={{ textDecoration: "none", padding: "0 10px", fontSize: 12 }}
             >
               {t("orders")}
+            </Link>
+            <Link
+              to="/reviews"
+              className="btn"
+              style={{ textDecoration: "none", padding: "0 10px", fontSize: 12 }}
+            >
+              {t("reviews")}
             </Link>
           </div>
         )}

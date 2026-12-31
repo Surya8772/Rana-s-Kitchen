@@ -5,6 +5,8 @@ import { api, API_BASE, formatPrice, resolveBackendUrl } from "../api";
 import { useT } from "../lib/i18n";
 import { Footer } from "../components/Footer";
 import { Header } from "../components/Header";
+import { HoldToConfirm } from "../components/HoldToConfirm";
+import { OrderSkeleton } from "../components/SkeletonBlock";
 import { useTableStore } from "../store/table";
 import type { CurrentBillResponse } from "../types/billing";
 import type { Order } from "../types/order";
@@ -130,9 +132,12 @@ export function OrdersPage() {
             </span>
           </div>
 
+          {/* Skeleton Handoff – replaces plain loading state */}
           {isLoading && (
-            <div className="state">
-              <div className="state-title">Loading orders</div>
+            <div>
+              <OrderSkeleton />
+              <OrderSkeleton />
+              <OrderSkeleton />
             </div>
           )}
 
@@ -214,12 +219,12 @@ export function OrdersPage() {
                   Cancelled: {order.cancel_reason}
                 </p>
               )}
+              {/* Hold to Confirm – destructive cancel requires a 700 ms hold */}
               {order.status === "placed" && (
-                <button
-                  type="button"
-                  className="btn"
-                  style={{ marginTop: 10, color: "#B5542F", borderColor: "#B5542F", height: 36, fontSize: 13 }}
-                  onClick={async () => {
+                <HoldToConfirm
+                  label="Cancel order"
+                  holdDuration={700}
+                  onConfirm={async () => {
                     try {
                       await api.cancelOrder(order.id);
                       queryClient.invalidateQueries({ queryKey: ["orders"] });
@@ -227,9 +232,8 @@ export function OrdersPage() {
                       // ignore; SSE/query will sync
                     }
                   }}
-                >
-                  Cancel order
-                </button>
+                  style={{ marginTop: 10, color: "#B5542F", borderColor: "#B5542F", height: 36, fontSize: 13 }}
+                />
               )}
             </section>
           ))}

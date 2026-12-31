@@ -3,6 +3,7 @@ import { useT } from "../lib/i18n";
 import { CardTilt } from "./CardTilt";
 import { FoodImage } from "./FoodImage";
 import { formatPrice } from "../api";
+import { ScrollButtons } from "./ScrollButtons";
 
 type PopularDishesProps = {
   items: MenuItem[];
@@ -21,7 +22,8 @@ export function PopularDishes({ items, onItemTap }: PopularDishesProps) {
       >
         {t("popularDishes")}
       </h2>
-      <div style={{ display: "flex", gap: 12, overflowX: "auto", paddingBottom: 12 }}>
+      <ScrollButtons direction="horizontal" step={240}>
+        <div style={{ display: "flex", gap: 12, paddingBottom: 12 }}>
         {featured.map((item) => (
           <CardTilt key={item.id}>
             <article
@@ -61,7 +63,8 @@ export function PopularDishes({ items, onItemTap }: PopularDishesProps) {
             </article>
           </CardTilt>
         ))}
-      </div>
+        </div>
+      </ScrollButtons>
     </section>
   );
 }

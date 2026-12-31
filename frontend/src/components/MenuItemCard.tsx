@@ -1,13 +1,21 @@
+import { motion } from "framer-motion";
 import type { MenuItem } from "../types/menu";
 import { formatPrice } from "../api";
 import { CardTilt } from "./CardTilt";
 import { FoodImage } from "./FoodImage";
+import { LiquidHeart } from "./LiquidHeart";
 
 type MenuItemCardProps = {
   item: MenuItem;
   onTap?: (item: MenuItem) => void;
 };
 
+/**
+ * MenuItemCard – includes:
+ *  - Shared Element Transition: layoutId on the image wrapper matches ItemSheet
+ *  - Liquid Heart: decorative favourite toggle on the top-right of the card
+ *  - Velocity Tilt: via CardTilt
+ */
 export function MenuItemCard({ item, onTap }: MenuItemCardProps) {
   return (
     <CardTilt maxTilt={4}>
@@ -23,9 +31,18 @@ export function MenuItemCard({ item, onTap }: MenuItemCardProps) {
             if (onTap && item.is_available) onTap(item);
           }
         }}
-        style={{ cursor: item.is_available ? "pointer" : "default" }}
+        style={{ cursor: item.is_available ? "pointer" : "default", position: "relative" }}
       >
-        <FoodImage item={item} width={200} height={200} />
+        {/* Shared Element: image wrapper carries the layoutId */}
+        <motion.div layoutId={`item-img-${item.id}`} style={{ overflow: "hidden", borderRadius: "var(--radius) var(--radius) 0 0" }}>
+          <FoodImage item={item} width={200} height={200} />
+        </motion.div>
+
+        {/* Liquid Heart – top-right overlay */}
+        <div style={{ position: "absolute", top: 8, right: 8, zIndex: 2 }}>
+          <LiquidHeart size={26} />
+        </div>
+
         {item.is_jain_friendly && (
           <span className="available-tag jain-tag">
             Jain

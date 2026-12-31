@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, API_BASE, formatPrice } from "../api";
+import { ScrollButtons } from "../components/ScrollButtons";
 import type { Order } from "../types/order";
 import type { Bill } from "../types/billing";
 import type { HistoryKind } from "../types/staff";
@@ -76,8 +77,9 @@ export function AdminHistoryPage() {
       {error && <p role="alert" style={{ color: "#B5542F" }}>{error.message}</p>}
 
       {data && (
-        <div className="card" style={{ padding: 16, overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+        <div className="card" style={{ padding: 16 }}>
+          <ScrollButtons direction="horizontal" step={240}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
             <thead>
               <tr style={{ textAlign: "left", borderBottom: "1px solid #E7D9C0" }}>
                 <th style={{ padding: 8 }}>ID / Invoice</th>
@@ -132,7 +134,8 @@ export function AdminHistoryPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+            </table>
+          </ScrollButtons>
 
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 12 }}>
             <span style={{ fontSize: 12, color: "#6B5B4A" }}>Total: {data.count}</span>

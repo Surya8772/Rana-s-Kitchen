@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, formatPrice } from "../api";
+import { ScrollButtons } from "../components/ScrollButtons";
 import type { AdminMenuCategory, AdminMenuItem } from "../types/staff";
 
 export function AdminMenuPage() {
@@ -197,15 +198,22 @@ export function AdminMenuPage() {
           )}
         </div>
         {bulkPreview && (
-          <div style={{ marginTop: 12, maxHeight: 200, overflowY: "auto", fontSize: 13 }}>
-            {bulkPreview.slice(0, 15).map((c) => (
-              <div key={c.id} style={{ display: "flex", justifyContent: "space-between", padding: "3px 0" }}>
-                <span>{c.name}</span>
-                <span className="tabular-nums">{formatPrice(c.old_price_paise)} → {formatPrice(c.new_price_paise)}</span>
-              </div>
-            ))}
-            {bulkPreview.length > 15 && <div style={{ color: "#6B5B4A" }}>…and {bulkPreview.length - 15} more</div>}
-          </div>
+          <ScrollButtons
+            direction="vertical"
+            step={120}
+            style={{ marginTop: 12 }}
+            viewportStyle={{ maxHeight: 200, fontSize: 13 }}
+          >
+            <div>
+              {bulkPreview.slice(0, 15).map((c) => (
+                <div key={c.id} style={{ display: "flex", justifyContent: "space-between", padding: "3px 0" }}>
+                  <span>{c.name}</span>
+                  <span className="tabular-nums">{formatPrice(c.old_price_paise)} → {formatPrice(c.new_price_paise)}</span>
+                </div>
+              ))}
+              {bulkPreview.length > 15 && <div style={{ color: "#6B5B4A" }}>…and {bulkPreview.length - 15} more</div>}
+            </div>
+          </ScrollButtons>
         )}
       </section>
 

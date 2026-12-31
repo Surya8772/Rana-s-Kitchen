@@ -1,4 +1,5 @@
-import React, { useRef, useCallback } from "react";
+import React, { useCallback, useRef } from "react";
+import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 
 type CardTiltProps = {
   children: React.ReactElement;
@@ -7,77 +8,98 @@ type CardTiltProps = {
 };
 
 /**
- * Card that tilts slightly on hover/touch using CSS 3D transforms.
- * No heavy per-card WebGL. Respects prefers-reduced-motion.
+ * CardTilt (Velocity Tilt) – tilts in response to pointer position AND
+ * pointer velocity: a faster swipe produces a stronger lean that springs back.
+ * Respects prefers-reduced-motion by disabling all transforms.
  */
 export function CardTilt({
   children,
   className = "",
   maxTilt = 6,
 }: CardTiltProps) {
-  const ref = useRef<HTMLDivElement>(null);
   const prefersReducedMotion =
     typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const rawX = useMotionValue(0);
+  const rawY = useMotionValue(0);
+
+  const rotateY = useSpring(useTransform(rawX, [-0.5, 0.5], [-maxTilt, maxTilt]), {
+    stiffness: 400,
+    damping: 30,
+  });
+  const rotateX = useSpring(useTransform(rawY, [-0.5, 0.5], [maxTilt, -maxTilt]), {
+    stiffness: 400,
+    damping: 30,
+  });
+
+  const lastPos = useRef<{ x: number; y: number; t: number } | null>(null);
 
   const handleMove = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
-      if (prefersReducedMotion || !ref.current) return;
-      const rect = ref.current.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      const centerX = rect.width / 2;
-      const centerY = rect.height / 2;
-      const rotateX = ((y - centerY) / centerY) * -maxTilt;
-      const rotateY = ((x - centerX) / centerX) * maxTilt;
-      ref.current.style.transform = `perspective(600px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
-      ref.current.style.transition = "transform 0.1s ease-out";
+      if (prefersReducedMotion) return;
+      const rect = (e.currentTarget as HTMLDivElement).getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / rect.width - 0.5;
+      const ny = (e.clientY - rect.top) / rect.height - 0.5;
+
+      // Velocity boost: fast moves amplify tilt by up to 1.6×
+      const now = Date.now();
+      let velocityBoost = 1;
+      if (lastPos.current) {
+        const dt = now - lastPos.current.t;
+        if (dt > 0 && dt < 200) {
+          const dx = Math.abs(nx - lastPos.current.x);
+          const dy = Math.abs(ny - lastPos.current.y);
+          const speed = (dx + dy) / dt * 1000; // normalised px/s
+          velocityBoost = Math.min(1 + speed * 0.4, 1.6);
+        }
+      }
+      lastPos.current = { x: nx, y: ny, t: now };
+
+      rawX.set(nx * velocityBoost);
+      rawY.set(ny * velocityBoost);
     },
-    [prefersReducedMotion, maxTilt]
+    [prefersReducedMotion, rawX, rawY]
   );
 
   const handleLeave = useCallback(() => {
-    if (prefersReducedMotion || !ref.current) return;
-    ref.current.style.transform = "perspective(600px) rotateX(0) rotateY(0)";
-    ref.current.style.transition = "transform 0.4s ease-out";
-  }, [prefersReducedMotion]);
+    if (prefersReducedMotion) return;
+    rawX.set(0);
+    rawY.set(0);
+    lastPos.current = null;
+  }, [prefersReducedMotion, rawX, rawY]);
 
-  const handleTouchStart = useCallback(
+  const handleTouchMove = useCallback(
     (e: React.TouchEvent<HTMLDivElement>) => {
-      if (prefersReducedMotion || !ref.current) return;
+      if (prefersReducedMotion) return;
       const touch = e.touches[0];
-      const rect = ref.current.getBoundingClientRect();
-      const x = touch.clientX - rect.left;
-      const y = touch.clientY - rect.top;
-      const centerX = rect.width / 2;
-      const centerY = rect.height / 2;
-      const rotateX = ((y - centerY) / centerY) * -maxTilt;
-      const rotateY = ((x - centerX) / centerX) * maxTilt;
-      ref.current.style.transform = `perspective(600px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+      const rect = (e.currentTarget as HTMLDivElement).getBoundingClientRect();
+      rawX.set((touch.clientX - rect.left) / rect.width - 0.5);
+      rawY.set((touch.clientY - rect.top) / rect.height - 0.5);
     },
-    [prefersReducedMotion, maxTilt]
+    [prefersReducedMotion, rawX, rawY]
   );
 
-  const handleTouchEnd = useCallback(() => {
-    if (prefersReducedMotion || !ref.current) return;
-    ref.current.style.transform = "perspective(600px) rotateX(0) rotateY(0)";
-  }, [prefersReducedMotion]);
+  if (prefersReducedMotion) {
+    return <div className={className}>{children}</div>;
+  }
 
   return (
-    <div
-      ref={ref}
+    <motion.div
       className={className}
       style={{
-        transform: prefersReducedMotion ? "none" : "perspective(600px)",
-        transition: prefersReducedMotion ? "none" : "transform 0.4s ease-out",
+        rotateX,
+        rotateY,
+        perspective: 600,
         transformOrigin: "center",
       }}
       onMouseMove={handleMove}
       onMouseLeave={handleLeave}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleLeave}
     >
       {children}
-    </div>
+    </motion.div>
   );
 }

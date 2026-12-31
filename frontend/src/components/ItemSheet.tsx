@@ -1,19 +1,31 @@
 import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import type { MenuItem } from "../types/menu";
 import { formatPrice } from "../api";
 import { useCartStore } from "../store/cart";
+import { NumberRoll } from "./NumberRoll";
+import { useHaptic } from "../hooks/useHaptic";
 
 type ItemSheetProps = {
   item: MenuItem;
   onClose: () => void;
 };
 
+/**
+ * ItemSheet – includes:
+ *  - Shared Element Transition: layoutId on image wrapper matches MenuItemCard
+ *  - Number Roll: quantity and price animated on change
+ *  - Button to Progress: Add button pulses then resets
+ *  - Haptic Detents: vibrate on add/quantity change
+ */
 export function ItemSheet({ item, onClose }: ItemSheetProps) {
   const { lineQuantity, lineNote, addItem, setQuantity, setNote } = useCartStore();
   const qty = lineQuantity(item.id);
   const note = lineNote(item.id);
   const isOpen = qty > 0;
   const [draftNote, setDraftNote] = useState("");
+  const [adding, setAdding] = useState(false);
+  const haptic = useHaptic();
 
   useEffect(() => {
     setDraftNote("");
@@ -34,10 +46,17 @@ export function ItemSheet({ item, onClose }: ItemSheetProps) {
     if (draftNote.trim()) {
       setNote(item.id, draftNote);
     }
+    haptic(10);
+    // Brief button-to-progress burst
+    setAdding(true);
+    setTimeout(() => setAdding(false), 400);
   }
 
-  // The sheet is mounted only while an item is selected (see Menu); cart state
-  // switches the buttons, not the sheet's visibility.
+  function handleQtyChange(delta: 1 | -1) {
+    setQuantity(item.id, qty + delta);
+    haptic(8);
+  }
+
   return (
     <section className="item-sheet" aria-hidden={false}>
       <div className="item-sheet-backdrop" onClick={onClose} />
@@ -51,6 +70,18 @@ export function ItemSheet({ item, onClose }: ItemSheetProps) {
           ×
         </button>
         <div className="item-sheet-content">
+          {/* Shared Element: matches layoutId in MenuItemCard */}
+          <motion.div layoutId={`item-img-${item.id}`} style={{ overflow: "hidden", borderRadius: 10, marginBottom: 14 }}>
+            <img
+              src={`/api/v1/menu/items/${item.id}/photo/`}
+              alt={item.name}
+              width={420}
+              height={220}
+              style={{ width: "100%", height: 180, objectFit: "cover", display: "block" }}
+              onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
+            />
+          </motion.div>
+
           <h2 className="item-sheet-title" style={{ fontFamily: "Georgia, Cambria, serif", fontSize: 24, margin: "0 0 10px 0" }}>
             {item.name}
           </h2>
@@ -60,7 +91,7 @@ export function ItemSheet({ item, onClose }: ItemSheetProps) {
             </p>
           )}
           <div className="item-sheet-price" style={{ fontSize: 20, fontWeight: 600, color: "#2A1F17", marginBottom: 16 }}>
-            {formatPrice(item.price_paise)}
+            <NumberRoll value={item.price_paise} format={formatPrice} className="tabular-nums" />
           </div>
           <div className="item-sheet-notes">
             <label htmlFor="item-note" style={{ display: "block", fontSize: 14, color: "#2A1F17", marginBottom: 6 }}>
@@ -81,11 +112,11 @@ export function ItemSheet({ item, onClose }: ItemSheetProps) {
           <div className="item-sheet-actions" style={{ display: "flex", gap: 10 }}>
             {isOpen ? (
               <>
-                <button type="button" className="btn" onClick={() => setQuantity(item.id, qty - 1)} disabled={qty <= 1}>
+                <button type="button" className="btn" onClick={() => handleQtyChange(-1)} disabled={qty <= 1}>
                   −
                 </button>
-                <span className="tabular-nums" style={{ fontSize: 18, fontWeight: 600 }}>{qty}</span>
-                <button type="button" className="btn accent" onClick={() => addItem(item.id)}>
+                <NumberRoll value={qty} className="tabular-nums" />
+                <button type="button" className="btn accent" onClick={() => { addItem(item.id); haptic(8); }}>
                   +
                 </button>
               </>
@@ -94,15 +125,18 @@ export function ItemSheet({ item, onClose }: ItemSheetProps) {
                 {!item.is_available && (
                   <span className="sold-out" style={{ fontSize: 13 }}>Sold out</span>
                 )}
-                <button
+                {/* Button to Progress: scales briefly and shows "✓" on add */}
+                <motion.button
                   type="button"
                   className="btn accent"
                   onClick={handleAdd}
                   disabled={!item.is_available}
+                  animate={adding ? { scale: [1, 1.12, 1] } : { scale: 1 }}
+                  transition={{ duration: 0.35 }}
                   style={{ width: "auto", padding: "0 20px", fontSize: 16 }}
                 >
-                  Add
-                </button>
+                  {adding ? "✓" : "Add"}
+                </motion.button>
               </>
             )}
           </div>

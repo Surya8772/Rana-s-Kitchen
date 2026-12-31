@@ -1,10 +1,14 @@
 import { useRef, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import type { MenuItem } from "../types/menu";
 import type { Order } from "../types/order";
 import { api, formatPrice, queryClient } from "../api";
 import { newIdempotencyKey } from "../lib/idempotency";
 import { useCartStore } from "../store/cart";
+import { NumberRoll } from "./NumberRoll";
+import { ScrollButtons } from "./ScrollButtons";
+import { useHaptic } from "../hooks/useHaptic";
 
 type CartDrawerProps = {
   open: boolean;
@@ -12,6 +16,12 @@ type CartDrawerProps = {
   onClose: () => void;
 };
 
+/**
+ * CartDrawer – includes:
+ *  - Number Roll: quantity and subtotal animate on change
+ *  - Button to Progress: "Place order" morphs into spinner on submit
+ *  - Haptic Detents: vibrate on successful order placement
+ */
 export function CartDrawer({
   open,
   itemsById,
@@ -34,17 +44,18 @@ export function CartDrawer({
   const [orderNote, setOrderNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const pendingKey = useRef<string | null>(null);
+  const haptic = useHaptic();
 
   async function placeOrder() {
     if (submitting || lines.length === 0) return;
     setSubmitting(true);
     setError(null);
-    // Reuse the key on retry so a lost response cannot create a second order.
     const key = pendingKey.current ?? newIdempotencyKey();
     pendingKey.current = key;
     try {
       const created = await api.placeOrder(lines, key, orderNote.trim());
       pendingKey.current = null;
+      haptic([10, 30, 10]);
       queryClient.setQueryData<Order[]>(["orders"], (old) =>
         old ? [created, ...old.filter((o) => o.id !== created.id)] : [created]
       );
@@ -82,7 +93,13 @@ export function CartDrawer({
           </div>
         ) : (
           <>
-            <div className="cart-list" style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 20 }}>
+            <ScrollButtons
+              direction="vertical"
+              step={180}
+              style={{ marginBottom: 20 }}
+              viewportStyle={{ maxHeight: "55vh", paddingRight: 4 }}
+            >
+              <div className="cart-list" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               {lines.map((line) => {
                 const item = itemsById[line.menuItemId];
                 if (!item) return null;
@@ -107,19 +124,21 @@ export function CartDrawer({
                       <button
                         type="button"
                         className="btn"
-                        onClick={() => setQuantity(item.id, line.quantity - 1)}
+                        onClick={() => { setQuantity(item.id, line.quantity - 1); haptic(8); }}
                         aria-label={`Reduce ${item.name} quantity`}
                         style={{ height: 36, padding: "0 8px" }}
                       >
                         −
                       </button>
-                      <span className="tabular-nums" style={{ fontSize: 16, fontWeight: 600, minWidth: 20, textAlign: "center" }}>
-                        {line.quantity}
-                      </span>
+                      {/* Number Roll on quantity */}
+                      <NumberRoll
+                        value={line.quantity}
+                        className="tabular-nums"
+                      />
                       <button
                         type="button"
                         className="btn accent"
-                        onClick={() => addItem(item.id)}
+                        onClick={() => { addItem(item.id); haptic(8); }}
                         aria-label={`Increase ${item.name} quantity`}
                         style={{ height: 36, padding: "0 8px" }}
                       >
@@ -141,7 +160,8 @@ export function CartDrawer({
                   </div>
                 );
               })}
-            </div>
+              </div>
+            </ScrollButtons>
             <div style={{ marginBottom: 14 }}>
               <label htmlFor="order-note" style={{ display: "block", fontSize: 13, color: "#6B5B4A", marginBottom: 4 }}>
                 Order note (optional)
@@ -158,17 +178,48 @@ export function CartDrawer({
             </div>
             <div className="cart-total" style={{ display: "flex", justifyContent: "space-between", fontSize: 18, fontWeight: 600, marginBottom: 16, color: "#2A1F17" }}>
               <span>Total</span>
-              <span className="tabular-nums">{formatPrice(subtotal)}</span>
+              {/* Number Roll on subtotal */}
+              <NumberRoll value={subtotal} format={formatPrice} className="tabular-nums" />
             </div>
-            <button
+
+            {/* Button to Progress */}
+            <motion.button
               type="button"
               className="btn accent"
-              style={{ width: "100%", height: 48 }}
+              style={{ width: "100%", height: 48, overflow: "hidden", position: "relative" }}
               onClick={placeOrder}
               disabled={submitting}
+              animate={submitting ? { opacity: 0.75 } : { opacity: 1 }}
             >
-              {submitting ? "Placing order" : "Place order"}
-            </button>
+              <AnimatePresence mode="wait">
+                {submitting ? (
+                  <motion.span
+                    key="spinner"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -12 }}
+                    transition={{ duration: 0.18 }}
+                    style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}
+                  >
+                    <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" style={{ animation: "spin 0.8s linear infinite" }}>
+                      <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+                    </svg>
+                    Placing order…
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="idle"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -12 }}
+                    transition={{ duration: 0.18 }}
+                  >
+                    Place order
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </motion.button>
+
             {error && (
               <p role="alert" style={{ color: "#B5542F", fontSize: 14, marginTop: 10 }}>
                 {error}

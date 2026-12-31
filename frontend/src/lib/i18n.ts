@@ -56,6 +56,7 @@ export const TRANSLATIONS = {
     billRequestedBanner: "Bill requested. Waiting for counter to issue your bill (ordering is paused).",
     sendBillWhatsapp: "Send my bill on WhatsApp",
     downloadPdf: "Download PDF e-bill",
+    reviews: "Reviews",
   },
   hi: {
     menu: "मेनू",
@@ -77,6 +78,7 @@ export const TRANSLATIONS = {
     billRequestedBanner: "बिल का अनुरोध किया गया है। काउंटर से बिल जारी होने की प्रतीक्षा करें।",
     sendBillWhatsapp: "मेरा बिल व्हाट्सऐप पर भेजें",
     downloadPdf: "PDF ई-बिल डाउनलोड करें",
+    reviews: "समीक्षाएं",
   },
 } as const;
 

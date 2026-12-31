@@ -76,6 +76,43 @@ img {
   height: auto;
 }
 
+/* ============================================================
+   Micro-interactions: Skeleton Handoff + spinner keyframes
+   ============================================================ */
+
+@keyframes shimmer {
+  0%   { background-position: -600px 0; }
+  100% { background-position: 600px 0; }
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.skeleton-block {
+  display: block;
+  background: linear-gradient(
+    90deg,
+    var(--surface-muted) 25%,
+    var(--border) 50%,
+    var(--surface-muted) 75%
+  );
+  background-size: 1200px 100%;
+  animation: shimmer 1.5s infinite linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-block {
+    animation: none;
+    background: var(--surface-muted);
+  }
+}
+
+/* ============================================================
+   tabular numerals for prices and quantities
+   ============================================================ */
+
 /* tabular numerals for prices and quantities */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
@@ -267,9 +304,36 @@ img {
 .category-tabs-scroll {
   display: flex;
   gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 8px;
-  scrollbar-width: thin;
+  padding-bottom: 4px;
+}
+
+.scroll-buttons-viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.scroll-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--ink);
+  font-size: 18px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: background-color var(--ease-short), border-color var(--ease-short);
+}
+.scroll-btn:hover {
+  background-color: var(--surface-muted);
+  border-color: var(--turmeric);
+}
+.scroll-btn:focus-visible {
+  outline: 2px solid var(--turmeric);
+  outline-offset: 2px;
 }
 .category-tab {
   flex-shrink: 0;
@@ -436,8 +500,6 @@ img {
   background-color: var(--surface-muted);
 }
 .cart-list {
-  max-height: 55vh;
-  overflow-y: auto;
   padding-right: 4px;
 }
 .cart-empty {

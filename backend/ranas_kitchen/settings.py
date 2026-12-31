@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "billing",
     "staff",
     "offers",
+    "reviews",
 ]
 
 MIDDLEWARE = [
