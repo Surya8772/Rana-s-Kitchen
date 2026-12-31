@@ -10,9 +10,10 @@ A complete, mobile-first QR dine-in ordering, kitchen display, billing, Razorpay
 
 1. **Customers (No App, No Login):**
    - Scan the printed QR code on their table (`/t/<token>`).
-   - Browse the pure-veg menu with real food photos, search, Jain-friendly & mild-spice filters, and add items with notes.
-   - Place orders (idempotent against double-taps/bad 4G), track live order status, call a waiter, and request the bill with optional WhatsApp e-bill delivery.
-   - Pay online via Razorpay (UPI/Card) or at the counter, and download a PDF invoice.
+   - Browse the pure-veg menu with full-width food photos, search, Jain-friendly & mild-spice filters, spice-level indicators, quick **Add +** buttons on cards, and customizable item notes.
+   - Open the item sheet for details and jump straight to the cart via **View cart**, with button-driven scrolling replacing thick native scrollbars across tabs, carousels, drawers, and admin tables.
+   - Place orders (idempotent against double-taps/bad 4G), track live order status, cancel placed orders with a **Hold to Confirm** safety button, call a waiter, and request the bill with optional WhatsApp e-bill delivery.
+   - Pay online via Razorpay (UPI/Card) or at the counter, download a PDF invoice, and leave star ratings and comments on the **Customer Reviews** page (`/reviews`).
 2. **Kitchen & Counter Staff (`/kitchen/`):**
    - Live Server-Sent Events (SSE) board showing incoming orders, notes, waiter alerts, bill requests, unpaid bills, and one-tap sold-out toggles.
    - Advance orders (`placed` → `preparing` → `ready` → `served` or `cancelled` with reason), generate bills, reopen ordering, and record Cash/UPI counter payments.
@@ -24,11 +25,32 @@ A complete, mobile-first QR dine-in ordering, kitchen display, billing, Razorpay
 
 ---
 
+## UI Micro-Interactions & Accessibility
+
+The customer frontend uses Framer Motion and CSS design tokens with `prefers-reduced-motion` support across 12 micro-interactions:
+
+- **Skeleton Handoff** — shimmer cards replace plain loading text on Menu, Orders, and Reviews.
+- **Tag Pill Glide** — spring-animated active pill slides across category tabs.
+- **Liquid Heart** — spring-pop favourite toggle on menu item cards.
+- **Shared Element Transition** — smooth image transition from menu card to item sheet (`layoutId`).
+- **Velocity Tilt** — pointer-velocity-sensitive 3D tilt on menu cards (`CardTilt`).
+- **Haptic Detents** — feature-detected `navigator.vibrate()` pulses on add, quantity steppers, order placement, and review submit.
+- **Number Roll** — animated numeric roll for prices, quantities, and decimal review averages.
+- **Stack Recede** — subtle scale/opacity transitions between routes.
+- **Hold to Confirm** — 700 ms long-press with circular SVG progress ring for cancelling orders.
+- **Button to Progress** — inline spinner on **Place order** and confirmation pulse on **Add**.
+- **Toggle Squash** — squash-and-stretch spring toggles for Jain-friendly and Mild-only filters.
+- **Origin-Aware Menu** — waiter actions menu scales in from the tap/click origin.
+
+All scrollable regions (category tabs, popular dishes, cart drawer list, item sheet, admin history table, and bulk price preview) use accessible `ScrollButtons` (`‹`/`›`, `↑`/`↓`) with native scrollbars hidden while preserving touch, wheel, and keyboard scrolling.
+
+---
+
 ## Project Structure
 
 ```text
-/backend      Django 5 + DRF APIs, kitchen board, PDF & WhatsApp billing, SQLite/PostgreSQL
-/frontend     React + TypeScript + Vite customer menu, orders, and owner admin dashboard
+/backend      Django 5 + DRF APIs (menu, tables, orders, billing, staff, offers, reviews), kitchen board, PDF & WhatsApp billing
+/frontend     React + TypeScript + Vite customer menu, orders, reviews, and owner admin dashboard
 /docs         Architecture decisions, security reports, WhatsApp setup, privacy & image briefs
 ```
 
@@ -120,6 +142,7 @@ rq worker --url redis://localhost:6379/0
 - **Customer Table QR Entry:** `http://<YOUR-LAN-IP>:5173/t/<qr_token>`
 - **Customer Menu:** `http://localhost:5173/menu`
 - **Customer Orders & Bill:** `http://localhost:5173/orders`
+- **Customer Reviews:** `http://localhost:5173/reviews` (`GET` / `POST /api/v1/reviews/`)
 - **Kitchen & Counter Board:** `http://127.0.0.1:8000/kitchen/`
 - **Owner Admin Dashboard:** `http://localhost:5173/staff/login` → `/dashboard`
 - **Django Admin:** `http://127.0.0.1:8000/admin/`
